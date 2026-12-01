@@ -7,12 +7,12 @@
   <title>Print Le Le Bhai — Instant QR Print Studio</title>
   <link rel="manifest" href="manifest.json" />
 
-  <!-- Google Fonts: Bold Serif for Brand + Clean Sans for UI -->
+  <!-- Upgraded Bold Editorial Serif (Fraunces) + Clean UI Sans (Plus Jakarta Sans) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Client-Side Libraries (PDF-Lib, PDF.js, QRCodeStyling) -->
+  <!-- Client-Side Libraries -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
@@ -20,23 +20,22 @@
   <style>
     :root {
       --brand: #FF385C;
-      --brand-dark: #E00B41;
+      --brand-dark: #D90B3E;
       --brand-soft: #FFF0F3;
-      --ink: #222222;
-      --muted: #717171;
+      --ink: #1E1E1E;
+      --muted: #6A6A6A;
       --border: #DDDDDD;
       --bg: #F7F7F7;
       --card: #FFFFFF;
       --success: #008A05;
-      --radius: 16px;
-      --shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-      --shadow-lg: 0 12px 32px rgba(255, 56, 92, 0.14);
+      --radius: 18px;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.06);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.5;
@@ -71,8 +70,8 @@
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       background: linear-gradient(135deg, var(--brand), var(--brand-dark));
       border-radius: 12px;
       display: grid;
@@ -82,12 +81,13 @@
     }
 
     .brand-title {
-      font-family: 'Playfair Display', Georgia, serif;
+      font-family: 'Fraunces', Georgia, serif;
       font-weight: 900;
-      font-size: 1.45rem;
-      letter-spacing: -0.02em;
+      font-variation-settings: "SOFT" 50, "WONK" 1;
+      font-size: 1.5rem;
+      letter-spacing: -0.025em;
       color: var(--ink);
-      line-height: 1.1;
+      line-height: 1.08;
     }
 
     .brand-title span {
@@ -108,7 +108,7 @@
       padding: 7px 14px;
       border-radius: 999px;
       font-size: 0.82rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
       cursor: pointer;
       transition: 0.2s;
@@ -124,7 +124,7 @@
     .container {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 24px 16px 100px;
+      padding: 24px 16px 110px;
     }
 
     .grid-2 {
@@ -136,7 +136,7 @@
 
     @media (max-width: 860px) {
       .grid-2 { grid-template-columns: 1fr; }
-      .brand-title { font-size: 1.25rem; }
+      .brand-title { font-size: 1.28rem; }
     }
 
     .card {
@@ -157,8 +157,8 @@
     }
 
     .card-title {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.12rem;
+      font-weight: 800;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -175,11 +175,10 @@
 
     .badge.green { background: #E6F6E7; color: var(--success); }
 
-    /* Form Controls */
     label {
       display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: 0.84rem;
+      font-weight: 700;
       margin-bottom: 6px;
       color: var(--ink);
     }
@@ -210,21 +209,21 @@
       .row-2 { grid-template-columns: 1fr; }
     }
 
-    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 13px 20px;
+      padding: 13px 18px;
       border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 0.93rem;
+      font-weight: 700;
       border: none;
       cursor: pointer;
       transition: all 0.18s ease;
       text-decoration: none;
       width: 100%;
+      font-family: inherit;
     }
 
     .btn-primary {
@@ -250,9 +249,8 @@
       color: var(--brand);
     }
 
-    .btn-sm { padding: 9px 14px; font-size: 0.85rem; width: auto; }
+    .btn-sm { padding: 8px 13px; font-size: 0.82rem; width: auto; }
 
-    /* Locked Overlay for QR */
     .locked-box {
       position: relative;
       border-radius: var(--radius);
@@ -262,7 +260,7 @@
     .lock-veil {
       position: absolute;
       inset: 0;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(6px);
       display: flex;
       flex-direction: column;
@@ -273,23 +271,36 @@
       z-index: 10;
     }
 
-    /* QR Standee Card */
+    /* Crisp Printable QR Standee Card */
     .qr-standee {
-      background: #FFF;
-      border: 2px solid var(--ink);
-      border-radius: 20px;
-      padding: 24px 20px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 24px;
+      padding: 24px 20px 20px;
       text-align: center;
-      max-width: 310px;
+      max-width: 320px;
       margin: 0 auto 18px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.07);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .qr-standee-top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--brand);
     }
 
     .qr-standee-brand {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Fraunces', Georgia, serif;
       font-weight: 900;
-      font-size: 1.3rem;
-      margin-bottom: 4px;
+      font-variation-settings: "SOFT" 50, "WONK" 1;
+      font-size: 1.48rem;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      margin-bottom: 2px;
+      color: var(--ink);
     }
 
     .qr-standee-brand span { color: var(--brand); }
@@ -297,22 +308,34 @@
     #qrCanvasWrap {
       display: flex;
       justify-content: center;
-      margin: 12px 0;
+      align-items: center;
+      margin: 14px auto;
+      padding: 10px;
+      background: #FFF;
+      border-radius: 16px;
+      border: 1.5px solid #F0F0F0;
+      width: 244px;
+      height: 244px;
+    }
+
+    #qrCanvasWrap canvas, #qrCanvasWrap svg {
+      width: 220px !important;
+      height: 220px !important;
+      display: block;
     }
 
     .qr-cta-pill {
       display: inline-block;
       background: var(--brand);
       color: #FFF;
-      font-weight: 700;
-      font-size: 0.82rem;
-      letter-spacing: 0.06em;
-      padding: 6px 16px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      letter-spacing: 0.07em;
+      padding: 7px 18px;
       border-radius: 999px;
       margin-top: 4px;
     }
 
-    /* Color Swatches */
     .swatches { display: flex; gap: 10px; margin-top: 6px; }
     .swatch {
       width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
@@ -344,9 +367,8 @@
 
     .file-meta { display: flex; align-items: center; gap: 10px; overflow: hidden; }
     .file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
-    .file-tag { font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #EAEAEA; }
+    .file-tag { font-size: 0.7rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); }
 
-    /* Segmented Option Buttons */
     .seg-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -360,11 +382,12 @@
       border: 1.5px solid var(--border);
       border-radius: 12px;
       background: #FFF;
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.83rem;
+      font-weight: 700;
       cursor: pointer;
       text-align: center;
       transition: 0.15s;
+      font-family: inherit;
     }
 
     .seg-btn.active {
@@ -373,35 +396,36 @@
       color: var(--brand);
     }
 
-    /* Live Preview Sheet */
+    /* Live Preview Stage */
     .preview-stage {
-      background: #EAEAEA;
-      border-radius: 14px;
-      padding: 18px;
+      background: #E8E8EC;
+      border-radius: 16px;
+      padding: 20px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-      min-height: 260px;
+      gap: 14px;
+      min-height: 280px;
       justify-content: center;
     }
 
     .preview-stage canvas {
       max-width: 100%;
-      max-height: 360px;
-      background: #FFF;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+      height: auto;
+      max-height: 420px;
+      background: #FFFFFF;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
       border-radius: 4px;
+      display: block;
     }
 
     .preview-nav {
       display: flex; align-items: center; gap: 14px;
       background: #FFF; padding: 6px 14px; border-radius: 999px;
-      font-size: 0.85rem; font-weight: 600;
+      font-size: 0.85rem; font-weight: 700;
       box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
 
-    /* Sticky Mobile Action Bar */
     .mobile-bottom-bar {
       position: fixed;
       bottom: 0; left: 0; right: 0;
@@ -428,9 +452,8 @@
     .toast {
       position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
       background: var(--ink); color: #FFF; padding: 10px 18px;
-      border-radius: 999px; font-size: 0.88rem; font-weight: 500;
+      border-radius: 999px; font-size: 0.88rem; font-weight: 600;
       z-index: 999; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-      transition: opacity 0.25s;
     }
   </style>
 </head>
@@ -441,11 +464,10 @@
     <div class="nav-inner">
       <a href="#" class="brand" onclick="switchMode('admin'); return false;">
         <div class="brand-icon" aria-hidden="true">
-          <!-- Custom Crisp Printer + Paper SVG Logo -->
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 6 2 18 2 18 9"></polyline>
             <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-            <rect x="6" y="14" width="12" height="8" fill="#FFFFFF" fill-opacity="0.2"></rect>
+            <rect x="6" y="14" width="12" height="8" fill="#FFFFFF" fill-opacity="0.22"></rect>
           </svg>
         </div>
         <div>
@@ -467,9 +489,8 @@
   ========================================================== -->
   <main id="adminView" class="container">
     <div class="grid-2">
-      <!-- LEFT COLUMN: Security & Python Bridge Downloads -->
+      <!-- LEFT COLUMN -->
       <div>
-        <!-- Step 1: Mandatory Password Setup -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">1. Set Printer Password</div>
@@ -495,14 +516,13 @@
           </button>
         </div>
 
-        <!-- Step 2: Download Python Bridge Scripts -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">2. Download Computer Print Bridge</div>
             <span class="badge green">Works Offline</span>
           </div>
           <p class="helper" style="margin-bottom: 16px;">
-            Run one of these lightweight Python scripts on the computer connected to your printer. Your Station ID and Password are automatically embedded inside.
+            Run one of these Python scripts on the computer connected to your printer. Your Station ID and Password are automatically embedded inside.
           </p>
 
           <div style="display: grid; gap: 12px;">
@@ -535,31 +555,31 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: Lifetime QR Customizer -->
+      <!-- RIGHT COLUMN: High-Resolution Standee QR Customizer -->
       <div class="card locked-box">
         <div id="qrLockVeil" class="lock-veil">
           <div style="font-size: 2rem; margin-bottom: 8px;">🔒</div>
           <h3 style="margin-bottom: 6px;">Set a Password to Unlock QR</h3>
           <p class="helper" style="max-width: 260px;">
-            Enter your printer password on the left to generate your lifetime table QR code.
+            Enter your printer password on the left to generate your lifetime table QR standee.
           </p>
         </div>
 
         <div class="card-header">
-          <div class="card-title">3. Lifetime Table QR Code</div>
+          <div class="card-title">3. Lifetime Table QR Standee</div>
           <button class="btn btn-soft btn-sm" onclick="regenerateStationId()">↻ New QR ID</button>
         </div>
 
-        <!-- Printable Standee Preview -->
+        <!-- Live Standee Template Preview -->
         <div class="qr-standee" id="qrStandee">
-          <div class="qr-standee-brand">Print Le Le <span>Bhai</span></div>
-          <div style="font-size: 0.78rem; color: var(--muted);" id="qrSubLabel">Instant Wireless Printing</div>
+          <div class="qr-standee-top-bar" id="qrTopBar"></div>
+          <div class="qr-standee-brand">Print Le Le <span id="qrBrandAccent">Bhai</span></div>
+          <div style="font-size: 0.78rem; color: var(--muted); font-weight: 600;" id="qrSubLabel">Scan • Enter Password • Instant Print</div>
           <div id="qrCanvasWrap"></div>
           <div class="qr-cta-pill" id="qrBadgeText">SCAN TO PRINT</div>
-          <div style="font-size: 0.7rem; color: #999; margin-top: 8px;" id="stationIdLabel">ID: ---</div>
+          <div style="font-size: 0.72rem; color: #888; font-weight: 600; margin-top: 8px;" id="stationIdLabel">ID: ---</div>
         </div>
 
-        <!-- QR Style Controls -->
         <div class="row-2" style="margin-bottom: 12px;">
           <div>
             <label>QR Pattern Style</label>
@@ -571,23 +591,23 @@
             </select>
           </div>
           <div>
-            <label>Table Sticker Text</label>
+            <label>Table Sticker CTA</label>
             <input type="text" id="qrCtaInput" value="SCAN TO PRINT" maxlength="22" oninput="renderQR()" />
           </div>
         </div>
 
         <div style="margin-bottom: 16px;">
-          <label>QR Brand Color</label>
+          <label>Standee Theme Color</label>
           <div class="swatches">
             <div class="swatch active" style="background:#FF385C;" onclick="setQrColor('#FF385C', this)"></div>
-            <div class="swatch" style="background:#222222;" onclick="setQrColor('#222222', this)"></div>
+            <div class="swatch" style="background:#1E1E1E;" onclick="setQrColor('#1E1E1E', this)"></div>
             <div class="swatch" style="background:#0066CC;" onclick="setQrColor('#0066CC', this)"></div>
             <div class="swatch" style="background:#008A05;" onclick="setQrColor('#008A05', this)"></div>
           </div>
         </div>
 
         <div class="row-2">
-          <button class="btn btn-primary" onclick="downloadQR()">⬇ Download QR PNG</button>
+          <button class="btn btn-primary" onclick="downloadFullStandeePNG()">⬇ Download HD Standee</button>
           <button class="btn btn-outline" onclick="testMobileFromQR()">📱 Open Mobile View</button>
         </div>
       </div>
@@ -617,7 +637,6 @@
 
     <!-- Step 2: Unlocked Print Studio -->
     <div id="mobileStudioBody" class="hidden">
-      <!-- File Picker -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">1. Select Photos &amp; PDFs</div>
@@ -634,7 +653,6 @@
         <div id="fileList" class="file-list"></div>
       </div>
 
-      <!-- Print Layout & Scaling Controls -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">2. Page Layout &amp; Scaling</div>
@@ -677,7 +695,7 @@
         </div>
       </div>
 
-      <!-- Live Print Preview -->
+      <!-- Fixed High-DPI Live Print Preview -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">3. Live Print Preview</div>
@@ -685,7 +703,7 @@
         </div>
 
         <div class="preview-stage">
-          <canvas id="previewCanvas"></canvas>
+          <canvas id="previewCanvas" class="hidden"></canvas>
           <div id="previewEmptyMsg" class="helper">Your formatted A4 sheet preview will appear here</div>
           <div id="previewNav" class="preview-nav hidden">
             <button class="btn btn-soft btn-sm" onclick="changePreviewPage(-1)">◀</button>
@@ -695,11 +713,10 @@
         </div>
       </div>
 
-      <!-- Sticky Bottom Send Bar -->
       <div class="mobile-bottom-bar">
         <div class="mobile-bottom-inner">
           <div>
-            <div style="font-weight: 700; font-size: 0.95rem;" id="bottomTotalText">0 Sheets Ready</div>
+            <div style="font-weight: 800; font-size: 0.95rem;" id="bottomTotalText">0 Sheets Ready</div>
             <div style="font-size: 0.75rem; color: var(--muted);" id="bridgeConnText">Local Wi-Fi Direct</div>
           </div>
           <button id="btnSendPrint" class="btn btn-primary" style="width: auto; padding: 13px 26px;" disabled onclick="sendToPrinter()">
@@ -711,17 +728,15 @@
   </main>
 
   <script>
-    // Configure PDF.js worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    // Ephemeral In-Memory State (One refresh wipes session cleanly)
     const state = {
       stationId: 'PLLB-' + Math.floor(100000 + Math.random() * 900000),
       password: '',
       localIp: '192.168.1.50',
       qrColor: '#FF385C',
       qrInstance: null,
-      files: [], // { file, type: 'image'|'pdf', name }
+      files: [],
       opts: { nup: 1, scale: 'fit', color: 'color', orient: 'portrait' },
       compiledPdfBytes: null,
       previewPdfDoc: null,
@@ -734,10 +749,9 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
     }
 
-    // Check URL params on load (when scanned from QR)
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       if (params.get('station')) {
@@ -768,7 +782,7 @@
     }
 
     // ==========================================
-    // ADMIN DASHBOARD LOGIC
+    // ADMIN DASHBOARD & ULTRA-CRISP STANDEE QR
     // ==========================================
     function activateStation() {
       const pass = document.getElementById('adminPassInput').value.trim();
@@ -787,7 +801,7 @@
       document.getElementById('passStatusBadge').classList.add('green');
 
       renderQR();
-      showToast('Station unlocked! QR & Print Scripts ready.');
+      showToast('Station unlocked! HD Standee QR & Print Scripts ready.');
     }
 
     function regenerateStationId() {
@@ -809,33 +823,181 @@
       return `${base}?station=${encodeURIComponent(state.stationId)}&ip=${encodeURIComponent(state.localIp)}`;
     }
 
+    function createStyledQrObject(sizePx) {
+      const dotStyle = document.getElementById('qrDotStyle').value;
+      return new QRCodeStyling({
+        width: sizePx,
+        height: sizePx,
+        type: 'canvas',
+        data: getStationUrl(),
+        margin: 8,
+        dotsOptions: { color: state.qrColor, type: dotStyle },
+        cornersSquareOptions: { type: 'extra-rounded', color: '#1E1E1E' },
+        cornersDotOptions: { type: 'dot', color: state.qrColor },
+        backgroundOptions: { color: '#FFFFFF' },
+        qrOptions: { errorCorrectionLevel: 'H' }
+      });
+    }
+
     function renderQR() {
       if (!state.password) return;
-      const dotStyle = document.getElementById('qrDotStyle').value;
       const cta = document.getElementById('qrCtaInput').value || 'SCAN TO PRINT';
 
       document.getElementById('qrBadgeText').textContent = cta;
       document.getElementById('qrBadgeText').style.background = state.qrColor;
+      document.getElementById('qrTopBar').style.background = state.qrColor;
+      document.getElementById('qrBrandAccent').style.color = state.qrColor;
       document.getElementById('stationIdLabel').textContent = `ID: ${state.stationId} • Local: ${state.localIp}`;
 
       const wrap = document.getElementById('qrCanvasWrap');
       wrap.innerHTML = '';
 
-      state.qrInstance = new QRCodeStyling({
-        width: 210,
-        height: 210,
-        data: getStationUrl(),
-        dotsOptions: { color: state.qrColor, type: dotStyle },
-        cornersSquareOptions: { type: 'extra-rounded', color: '#222222' },
-        backgroundOptions: { color: '#FFFFFF' },
-        qrOptions: { errorCorrectionLevel: 'M' }
-      });
+      // Render at 660px internally and scale via CSS to 220px for 3x Retina crispness
+      state.qrInstance = createStyledQrObject(660);
       state.qrInstance.append(wrap);
     }
 
-    function downloadQR() {
-      if (!state.qrInstance) return;
-      state.qrInstance.download({ name: `PrintLeLeBhai-${state.stationId}`, extension: 'png' });
+    // Exports the ENTIRE Standee Template at 1200x1650px (300 DPI Print Quality)
+    async function downloadFullStandeePNG() {
+      if (!state.password) return;
+      showToast('Generating 300 DPI Print Standee...');
+      await document.fonts.ready;
+
+      const W = 1200;
+      const H = 1650;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // White card background with outer margin
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 60;
+      const cardW = W - pad * 2;
+      const cardH = H - pad * 2;
+      const r = 64;
+
+      // Helper for rounded rectangle
+      function roundRectPath(x, y, w, h, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      // Card Fill + Clip for Top Accent Bar
+      ctx.save();
+      roundRectPath(pad, pad, cardW, cardH, r);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.clip();
+
+      // Top colored banner strip
+      ctx.fillStyle = state.qrColor;
+      ctx.fillRect(pad, pad, cardW, 34);
+      ctx.restore();
+
+      // Card Border
+      roundRectPath(pad, pad, cardW, cardH, r);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#1E1E1E';
+      ctx.stroke();
+
+      // Brand Icon Box at top
+      const iconSize = 96;
+      const iconX = (W - iconSize) / 2;
+      const iconY = 145;
+      roundRectPath(iconX, iconY, iconSize, iconSize, 26);
+      ctx.fillStyle = state.qrColor;
+      ctx.fill();
+
+      // Draw crisp white printer icon inside badge
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.strokeRect(iconX + 28, iconY + 20, 40, 18);
+      ctx.strokeRect(iconX + 18, iconY + 38, 60, 28);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(iconX + 28, iconY + 54, 40, 22);
+
+      // Bold Serif Brand Title: "Print Le Le Bhai"
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '900 84px "Fraunces", Georgia, serif';
+      const part1 = 'Print Le Le ';
+      const part2 = 'Bhai';
+      const w1 = ctx.measureText(part1).width;
+      const w2 = ctx.measureText(part2).width;
+      const startX = (W - (w1 + w2)) / 2;
+
+      ctx.fillStyle = '#1E1E1E';
+      ctx.fillText(part1, startX, 345);
+      ctx.fillStyle = state.qrColor;
+      ctx.fillText(part2, startX + w1, 345);
+
+      // Subtitle
+      ctx.textAlign = 'center';
+      ctx.font = '600 32px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#6A6A6A';
+      ctx.fillText('Scan • Enter Password • Instant Print', W / 2, 405);
+
+      // QR Frame Box
+      const qrSize = 720;
+      const qrBoxSize = 780;
+      const qrBoxX = (W - qrBoxSize) / 2;
+      const qrBoxY = 465;
+
+      roundRectPath(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 42);
+      ctx.fillStyle = '#FAFAFA';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#E6E6E6';
+      ctx.stroke();
+
+      // Generate ultra-sharp 720x720 QR blob and draw onto standee
+      const hdQr = createStyledQrObject(qrSize);
+      const qrBlob = await hdQr.getRawData('png');
+      const qrImg = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.src = URL.createObjectURL(qrBlob);
+      });
+      ctx.drawImage(qrImg, (W - qrSize) / 2, qrBoxY + (qrBoxSize - qrSize) / 2, qrSize, qrSize);
+
+      // CTA Pill Button at Bottom
+      const ctaText = (document.getElementById('qrCtaInput').value || 'SCAN TO PRINT').toUpperCase();
+      ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
+      const pillW = Math.max(460, ctx.measureText(ctaText).width + 130);
+      const pillH = 88;
+      const pillX = (W - pillW) / 2;
+      const pillY = 1310;
+
+      roundRectPath(pillX, pillY, pillW, pillH, 44);
+      ctx.fillStyle = state.qrColor;
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(ctaText, W / 2, pillY + 57);
+
+      // Station ID Footer
+      ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#888888';
+      ctx.fillText(`Station ID: ${state.stationId}   •   Wi-Fi: ${state.localIp}`, W / 2, 1475);
+
+      // Trigger PNG Download
+      const link = document.createElement('a');
+      link.download = `PrintLeLeBhai-Standee-${state.stationId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('✅ Downloaded Full HD Standee PNG!');
     }
 
     function testMobileFromQR() {
@@ -844,7 +1006,6 @@
       showToast('Testing mobile scan view');
     }
 
-    // Generates tailored Python Print Bridge script on the fly
     function downloadPythonScript(mode) {
       if (!state.password) return;
       const isHandsFree = mode === 'handsfree';
@@ -854,10 +1015,10 @@
 """
 Print Le Le Bhai - Local Offline Print Bridge (${isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'PERMISSION POPUP MODE'})
 Station ID: ${state.stationId}
-Run: pip install flask flask-cors pypdfwin32  (or uses native OS print command)
-     python ${filename}
+Install once: pip install flask flask-cors
+Run: python ${filename}
 """
-import os, sys, tempfile, subprocess, platform
+import os, tempfile, subprocess, platform
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -888,8 +1049,6 @@ def send_to_os_printer(pdf_path):
     system = platform.system()
     if system == "Windows":
         os.startfile(pdf_path, "print")
-    elif system == "Darwin":
-        subprocess.run(["lp", pdf_path], check=True)
     else:
         subprocess.run(["lp", pdf_path], check=True)
 
@@ -942,7 +1101,7 @@ if __name__ == "__main__":
     }
 
     // ==========================================
-    // MOBILE PRINT STUDIO LOGIC
+    // MOBILE PRINT STUDIO & FIXED LIVE PREVIEW
     // ==========================================
     function unlockMobileStudio() {
       const entered = document.getElementById('mobilePassInput').value.trim();
@@ -950,7 +1109,6 @@ if __name__ == "__main__":
         showToast('Enter the desk password');
         return;
       }
-      // If tested in same session, validate against admin password; otherwise pass to bridge on print
       if (state.password && entered !== state.password) {
         showToast('Incorrect password! Check with desk admin.');
         return;
@@ -977,6 +1135,8 @@ if __name__ == "__main__":
           pdfCount++;
         }
       }
+      // Reset file input so selecting the same file again still triggers onchange
+      document.getElementById('fileInput').value = '';
       renderFileList();
       rebuildPrintJob();
     }
@@ -1013,7 +1173,6 @@ if __name__ == "__main__":
       if (state.files.length > 0) rebuildPrintJob();
     }
 
-    // Core Client-Side PDF Merger & 2-Up / 4-Up Layout Builder
     async function rebuildPrintJob() {
       if (state.files.length === 0) {
         state.compiledPdfBytes = null;
@@ -1023,91 +1182,96 @@ if __name__ == "__main__":
         document.getElementById('previewEmptyMsg').classList.remove('hidden');
         document.getElementById('sheetSummaryBadge').textContent = '0 sheets';
         document.getElementById('bottomTotalText').textContent = '0 Sheets Ready';
+        document.getElementById('previewStatus').textContent = 'Add files to preview';
         document.getElementById('btnSendPrint').disabled = true;
         return;
       }
 
-      document.getElementById('previewStatus').textContent = 'Building preview...';
-      const { PDFDocument } = PDFLib;
+      document.getElementById('previewStatus').textContent = 'Rendering preview...';
+      try {
+        const { PDFDocument } = PDFLib;
+        const rawDoc = await PDFDocument.create();
 
-      // 1. Collect all source pages into an intermediate PDF
-      const rawDoc = await PDFDocument.create();
-
-      for (const item of state.files) {
-        const buf = await item.file.arrayBuffer();
-        if (item.type === 'pdf') {
-          const srcPdf = await PDFDocument.load(buf);
-          const indices = srcPdf.getPageIndices();
-          const copied = await rawDoc.copyPages(srcPdf, indices);
-          copied.forEach(p => rawDoc.addPage(p));
-        } else {
-          // Convert image (optionally grayscale via canvas)
-          const processedBytes = await processImageToJpeg(item.file, state.opts.color === 'bw');
-          const img = await rawDoc.embedJpg(processedBytes);
-          const page = rawDoc.addPage([595.28, 841.89]); // A4 points
-          const { width, height } = img.scaleToFit(555, 801);
-          page.drawImage(img, {
-            x: (595.28 - width) / 2,
-            y: (841.89 - height) / 2,
-            width,
-            height
-          });
+        for (const item of state.files) {
+          if (item.type === 'pdf') {
+            const buf = await item.file.arrayBuffer();
+            const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+            const indices = srcPdf.getPageIndices();
+            const copied = await rawDoc.copyPages(srcPdf, indices);
+            copied.forEach(p => rawDoc.addPage(p));
+          } else {
+            const processedBytes = await processImageToJpeg(item.file, state.opts.color === 'bw');
+            const img = await rawDoc.embedJpg(processedBytes);
+            const page = rawDoc.addPage([595.28, 841.89]);
+            const { width, height } = img.scaleToFit(555, 801);
+            page.drawImage(img, {
+              x: (595.28 - width) / 2,
+              y: (841.89 - height) / 2,
+              width,
+              height
+            });
+          }
         }
-      }
 
-      // 2. Apply N-up (1, 2, or 4 pages per sheet), Orientation & Scaling
-      const outDoc = await PDFDocument.create();
-      const isLandscape = state.opts.orient === 'landscape';
-      const sheetW = isLandscape ? 841.89 : 595.28;
-      const sheetH = isLandscape ? 595.28 : 841.89;
-      const margin = state.opts.scale === 'margin' ? 28 : 10;
+        const outDoc = await PDFDocument.create();
+        const isLandscape = state.opts.orient === 'landscape';
+        const sheetW = isLandscape ? 841.89 : 595.28;
+        const sheetH = isLandscape ? 595.28 : 841.89;
+        const margin = state.opts.scale === 'margin' ? 28 : 10;
 
-      const totalRaw = rawDoc.getPageCount();
-      const nup = state.opts.nup;
-      const embeddedPages = await outDoc.embedPages(rawDoc.getPages());
+        const totalRaw = rawDoc.getPageCount();
+        const nup = state.opts.nup;
+        const embeddedPages = await outDoc.embedPages(rawDoc.getPages());
 
-      for (let i = 0; i < totalRaw; i += nup) {
-        const sheet = outDoc.addPage([sheetW, sheetH]);
-        const cols = nup === 1 ? 1 : 2;
-        const rows = nup === 4 ? 2 : 1;
-        const cellW = (sheetW - margin * (cols + 1)) / cols;
-        const cellH = (sheetH - margin * (rows + 1)) / rows;
+        for (let i = 0; i < totalRaw; i += nup) {
+          const sheet = outDoc.addPage([sheetW, sheetH]);
+          const cols = nup === 1 ? 1 : 2;
+          const rows = nup === 4 ? 2 : 1;
+          const cellW = (sheetW - margin * (cols + 1)) / cols;
+          const cellH = (sheetH - margin * (rows + 1)) / rows;
 
-        for (let slot = 0; slot < nup && (i + slot) < totalRaw; slot++) {
-          const ep = embeddedPages[i + slot];
-          const col = slot % cols;
-          const row = Math.floor(slot / cols);
+          for (let slot = 0; slot < nup && (i + slot) < totalRaw; slot++) {
+            const ep = embeddedPages[i + slot];
+            const col = slot % cols;
+            const row = Math.floor(slot / cols);
 
-          const scaleX = cellW / ep.width;
-          const scaleY = cellH / ep.height;
-          const factor = state.opts.scale === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+            const scaleX = cellW / ep.width;
+            const scaleY = cellH / ep.height;
+            const factor = state.opts.scale === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
 
-          const drawW = ep.width * factor;
-          const drawH = ep.height * factor;
-          const cellX = margin + col * (cellW + margin);
-          const cellY = sheetH - margin - (row + 1) * cellH - row * margin;
+            const drawW = ep.width * factor;
+            const drawH = ep.height * factor;
+            const cellX = margin + col * (cellW + margin);
+            const cellY = sheetH - margin - (row + 1) * cellH - row * margin;
 
-          sheet.drawPage(ep, {
-            x: cellX + (cellW - drawW) / 2,
-            y: cellY + (cellH - drawH) / 2,
-            width: drawW,
-            height: drawH
-          });
+            sheet.drawPage(ep, {
+              x: cellX + (cellW - drawW) / 2,
+              y: cellY + (cellH - drawH) / 2,
+              width: drawW,
+              height: drawH
+            });
+          }
         }
+
+        const savedBytes = await outDoc.save();
+        state.compiledPdfBytes = savedBytes;
+        state.totalSheets = outDoc.getPageCount();
+        state.currentSheet = 1;
+
+        document.getElementById('sheetSummaryBadge').textContent = `${state.totalSheets} sheet(s)`;
+        document.getElementById('bottomTotalText').textContent = `${state.totalSheets} Sheet(s) Ready`;
+        document.getElementById('previewStatus').textContent = `${totalRaw} page(s) → ${state.totalSheets} A4 sheet(s)`;
+        document.getElementById('btnSendPrint').disabled = false;
+
+        // Pass a fresh Uint8Array copy so PDF.js never detaches state.compiledPdfBytes
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(savedBytes) });
+        state.previewPdfDoc = await loadingTask.promise;
+        await renderPreviewSheet(1);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('previewStatus').textContent = 'Preview error';
+        showToast('Could not render file preview. Check if PDF is password-protected.');
       }
-
-      state.compiledPdfBytes = await outDoc.save();
-      state.totalSheets = outDoc.getPageCount();
-      state.currentSheet = 1;
-
-      document.getElementById('sheetSummaryBadge').textContent = `${state.totalSheets} sheet(s)`;
-      document.getElementById('bottomTotalText').textContent = `${state.totalSheets} Sheet(s) Ready`;
-      document.getElementById('previewStatus').textContent = `${totalRaw} source page(s) → ${state.totalSheets} A4 sheet(s)`;
-      document.getElementById('btnSendPrint').disabled = false;
-
-      // Render Preview via PDF.js
-      state.previewPdfDoc = await pdfjsLib.getDocument({ data: state.compiledPdfBytes }).promise;
-      renderPreviewSheet(1);
     }
 
     async function processImageToJpeg(file, grayscale) {
@@ -1115,14 +1279,16 @@ if __name__ == "__main__":
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
           const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           if (grayscale) ctx.filter = 'grayscale(100%) contrast(115%)';
           ctx.drawImage(img, 0, 0);
           canvas.toBlob(async (blob) => {
             resolve(await blob.arrayBuffer());
-          }, 'image/jpeg', 0.9);
+          }, 'image/jpeg', 0.92);
         };
         img.src = URL.createObjectURL(file);
       });
@@ -1132,17 +1298,33 @@ if __name__ == "__main__":
       if (!state.previewPdfDoc) return;
       state.currentSheet = num;
       const page = await state.previewPdfDoc.getPage(num);
-      const viewport = page.getViewport({ scale: 1.2 });
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const viewport = page.getViewport({ scale: 1.4 * dpr });
 
       const canvas = document.getElementById('previewCanvas');
       const ctx = canvas.getContext('2d');
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      if (state.opts.color === 'bw') {
-        ctx.filter = 'grayscale(100%)';
-      }
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+
+      // Paint crisp white paper base first
+      ctx.save();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
 
       await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // Apply B&W preview filter cleanly after PDF.js draw if B&W is selected
+      if (state.opts.color === 'bw') {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const avg = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          d[i] = d[i + 1] = d[i + 2] = avg;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
 
       canvas.classList.remove('hidden');
       document.getElementById('previewEmptyMsg').classList.add('hidden');
@@ -1155,7 +1337,6 @@ if __name__ == "__main__":
       if (next >= 1 && next <= state.totalSheets) renderPreviewSheet(next);
     }
 
-    // Send Compiled PDF to Computer A's Local Python Print Bridge
     async function sendToPrinter() {
       if (!state.compiledPdfBytes) return;
       const btn = document.getElementById('btnSendPrint');
