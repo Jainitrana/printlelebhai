@@ -1332,105 +1332,111 @@
       const isHandsFree = mode === 'handsfree';
       const filename = isHandsFree ? 'PrintLeLeBhai_HandsFree.bat' : 'PrintLeLeBhai_Permission.bat';
       const safePwd = state.password.replace(/'/g, "''");
+      const modeTitle = isHandsFree ? 'Hands-Free Auto Print' : 'Permission Popup Mode';
+      const modeBanner = isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'POPUP PERMISSION (OK/CANCEL)';
+      const hfBool = isHandsFree ? '$true' : '$false';
 
-      const batContent = `@echo off
-title Print Le Le Bhai - ${isHandsFree ? 'Hands-Free Auto Print' : 'Permission Popup Mode'} (${state.stationId})
-color 0C
-echo ============================================================
-echo   PRINT LE LE BHAI - ZERO-INSTALL WINDOWS PRINT BRIDGE
-echo   Station ID : ${state.stationId}
-echo   Print Mode : ${isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'POPUP PERMISSION (OK/CANCEL)'}
-echo   Port       : 5050 (Keep this window minimized while printing)
-echo ============================================================
-echo.
+      const psLines = [
+        "$StationId = '" + state.stationId + "';",
+        "$AdminPass = '" + safePwd + "';",
+        "$HandsFree = " + hfBool + ";",
+        "Add-Type -AssemblyName System.Windows.Forms;",
+        "$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050);",
+        "$listener.Start();",
+        "$ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress -join ', ';",
+        "Write-Host ('[READY] Listening on Wi-Fi IP(s): ' + $ips + ' (Port 5050)') -ForegroundColor Green;",
+        "while ($true) {",
+        "  try {",
+        "    $client = $listener.AcceptTcpClient();",
+        "    $stream = $client.GetStream();",
+        "    $stream.ReadTimeout = 15000;",
+        "    $ms = New-Object System.IO.MemoryStream;",
+        "    $buf = New-Object byte[] 65536;",
+        "    $headerEnd = -1; $contentLength = 0;",
+        "    while ($true) {",
+        "      $read = $stream.Read($buf, 0, $buf.Length);",
+        "      if ($read -le 0) { break }",
+        "      $ms.Write($buf, 0, $read);",
+        "      $allBytes = $ms.ToArray();",
+        "      if ($headerEnd -lt 0) {",
+        "        $txt = [System.Text.Encoding]::ASCII.GetString($allBytes);",
+        "        $idx = $txt.IndexOf(\"`r`n`r`n\");",
+        "        if ($idx -ge 0) {",
+        "          $headerEnd = $idx + 4;",
+        "          if ($txt -match 'Content-Length:\\s*(\\d+)') { $contentLength = [int]$matches[1] }",
+        "        }",
+        "      }",
+        "      if ($headerEnd -ge 0 -and $allBytes.Length -ge ($headerEnd + $contentLength)) { break }",
+        "    }",
+        "    $allBytes = $ms.ToArray();",
+        "    $reqHead = [System.Text.Encoding]::ASCII.GetString($allBytes, 0, [Math]::Min($allBytes.Length, 1024));",
+        "    $statusJson = ''; $httpCode = '200 OK';",
+        "    if ($reqHead -match '^OPTIONS') {",
+        "      $statusJson = '{\"status\":\"ok\"}';",
+        "    } elseif ($reqHead -match '^GET /ping') {",
+        "      $statusJson = '{\"status\":\"online\",\"station\":\"' + $StationId + '\"}';",
+        "    } elseif ($reqHead -match '^POST /print') {",
+        "      $pwdHeader = '';",
+        "      if ($reqHead -match 'X-Print-Pass:\\s*([^\\r\\n]+)') { $pwdHeader = $matches[1].Trim() }",
+        "      $sheetsHeader = '1';",
+        "      if ($reqHead -match 'X-Print-Sheets:\\s*([^\\r\\n]+)') { $sheetsHeader = $matches[1].Trim() }",
+        "      if ($pwdHeader -ne $AdminPass) {",
+        "        $httpCode = '403 Forbidden';",
+        "        $statusJson = '{\"error\":\"Invalid desk password\"}';",
+        "      } else {",
+        "        $approved = $true;",
+        "        if (-not $HandsFree) {",
+        "          $res = [System.Windows.Forms.MessageBox]::Show(\"Incoming mobile print job ($sheetsHeader sheet(s)).`n`nClick OK to print now, or Cancel to reject.\", 'Print Le Le Bhai - Print Request', 'OKCancel', 'Question', 'Button1', 'DefaultDesktopOnly');",
+        "          if ($res -ne 'OK') { $approved = $false }",
+        "        }",
+        "        if (-not $approved) {",
+        "          $statusJson = '{\"status\":\"cancelled\"}';",
+        "        } else {",
+        "          $pdfLen = $allBytes.Length - $headerEnd;",
+        "          $tmpPdf = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), ('pllb_' + [Guid]::NewGuid().ToString('N') + '.pdf'));",
+        "          $fs = [System.IO.File]::OpenWrite($tmpPdf);",
+        "          $fs.Write($allBytes, $headerEnd, $pdfLen);",
+        "          $fs.Close();",
+        "          Start-Process -FilePath $tmpPdf -Verb Print -WindowStyle Hidden;",
+        "          Write-Host ('[PRINTED] Job sent to default printer (' + $sheetsHeader + ' sheet(s)) at ' + (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Cyan;",
+        "          $statusJson = '{\"status\":\"printed\"}';",
+        "        }",
+        "      }",
+        "    } else {",
+        "      $httpCode = '404 Not Found'; $statusJson = '{\"error\":\"Not found\"}';",
+        "    }",
+        "    $respBytes = [System.Text.Encoding]::UTF8.GetBytes($statusJson);",
+        "    $respHeader = \"HTTP/1.1 $httpCode`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Headers: Content-Type, X-Print-Pass, X-Print-Sheets`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nContent-Type: application/json`r`nContent-Length: $($respBytes.Length)`r`nConnection: close`r`n`r`n\";",
+        "    $hBytes = [System.Text.Encoding]::ASCII.GetBytes($respHeader);",
+        "    $stream.Write($hBytes, 0, $hBytes.Length);",
+        "    $stream.Write($respBytes, 0, $respBytes.Length);",
+        "    $stream.Flush(); $client.Close();",
+        "  } catch { }",
+        "}"
+      ];
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-"$StationId = '${state.stationId}'; ^
-$AdminPass = '${safePwd}'; ^
-$HandsFree = $${isHandsFree ? 'true' : 'false'}; ^
-Add-Type -AssemblyName System.Windows.Forms; ^
-$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050); ^
-$listener.Start(); ^
-$ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress -join ', '; ^
-Write-Host ('[READY] Listening on Wi-Fi IP(s): ' + $ips + ' (Port 5050)') -ForegroundColor Green; ^
-while ($true) { ^
-  try { ^
-    $client = $listener.AcceptTcpClient(); ^
-    $stream = $client.GetStream(); ^
-    $stream.ReadTimeout = 15000; ^
-    $ms = New-Object System.IO.MemoryStream; ^
-    $buf = New-Object byte[] 65536; ^
-    $headerEnd = -1; $contentLength = 0; ^
-    while ($true) { ^
-      $read = $stream.Read($buf, 0, $buf.Length); ^
-      if ($read -le 0) { break } ^
-      $ms.Write($buf, 0, $read); ^
-      $allBytes = $ms.ToArray(); ^
-      if ($headerEnd -lt 0) { ^
-        $txt = [System.Text.Encoding]::ASCII.GetString($allBytes); ^
-        $idx = $txt.IndexOf(\"`r`n`r`n\"); ^
-        if ($idx -ge 0) { ^
-          $headerEnd = $idx + 4; ^
-          if ($txt -match 'Content-Length:\s*(\d+)') { $contentLength = [int]$matches[1] } ^
-        } ^
-      } ^
-      if ($headerEnd -ge 0 -and $allBytes.Length -ge ($headerEnd + $contentLength)) { break } ^
-    } ^
-    $allBytes = $ms.ToArray(); ^
-    $reqHead = [System.Text.Encoding]::ASCII.GetString($allBytes, 0, [Math]::Min($allBytes.Length, 1024)); ^
-    $statusJson = ''; $httpCode = '200 OK'; ^
-    if ($reqHead -match '^OPTIONS') { ^
-      $statusJson = '{\"status\":\"ok\"}'; ^
-    } elseif ($reqHead -match '^GET /ping') { ^
-      $statusJson = '{\"status\":\"online\",\"station\":\"' + $StationId + '\"}'; ^
-    } elseif ($reqHead -match '^POST /print') { ^
-      $pwdHeader = ''; ^
-      if ($reqHead -match 'X-Print-Pass:\s*([^\r\n]+)') { $pwdHeader = $matches[1].Trim() } ^
-      $sheetsHeader = '1'; ^
-      if ($reqHead -match 'X-Print-Sheets:\s*([^\r\n]+)') { $sheetsHeader = $matches[1].Trim() } ^
-      if ($pwdHeader -ne $AdminPass) { ^
-        $httpCode = '403 Forbidden'; ^
-        $statusJson = '{\"error\":\"Invalid desk password\"}'; ^
-      } else { ^
-        $approved = $true; ^
-        if (-not $HandsFree) { ^
-          $res = [System.Windows.Forms.MessageBox]::Show(\"Incoming mobile print job ($sheetsHeader sheet(s)).`n`nClick OK to print now, or Cancel to reject.\", 'Print Le Le Bhai - Print Request', 'OKCancel', 'Question', 'Button1', 'DefaultDesktopOnly'); ^
-          if ($res -ne 'OK') { $approved = $false } ^
-        } ^
-        if (-not $approved) { ^
-          $statusJson = '{\"status\":\"cancelled\"}'; ^
-        } else { ^
-          $pdfLen = $allBytes.Length - $headerEnd; ^
-          $tmpPdf = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), ('pllb_' + [Guid]::NewGuid().ToString('N') + '.pdf')); ^
-          $fs = [System.IO.File]::OpenWrite($tmpPdf); ^
-          $fs.Write($allBytes, $headerEnd, $pdfLen); ^
-          $fs.Close(); ^
-          Start-Process -FilePath $tmpPdf -Verb Print -WindowStyle Hidden; ^
-          Write-Host ('[PRINTED] Job sent to default printer (' + $sheetsHeader + ' sheet(s)) at ' + (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Cyan; ^
-          $statusJson = '{\"status\":\"printed\"}'; ^
-        } ^
-      } ^
-    } else { ^
-      $httpCode = '404 Not Found'; $statusJson = '{\"error\":\"Not found\"}'; ^
-    } ^
-    $respBytes = [System.Text.Encoding]::UTF8.GetBytes($statusJson); ^
-    $respHeader = \"HTTP/1.1 $httpCode`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Headers: Content-Type, X-Print-Pass, X-Print-Sheets`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nContent-Type: application/json`r`nContent-Length: $($respBytes.Length)`r`nConnection: close`r`n`r`n\"; ^
-    $hBytes = [System.Text.Encoding]::ASCII.GetBytes($respHeader); ^
-    $stream.Write($hBytes, 0, $hBytes.Length); ^
-    $stream.Write($respBytes, 0, $respBytes.Length); ^
-    $stream.Flush(); $client.Close(); ^
-  } catch { } ^
-}"
-pause
-`;
+      const batLines = [
+        "@echo off",
+        "title Print Le Le Bhai - " + modeTitle + " (" + state.stationId + ")",
+        "color 0C",
+        "echo ============================================================",
+        "echo   PRINT LE LE BHAI - ZERO-INSTALL WINDOWS PRINT BRIDGE",
+        "echo   Station ID : " + state.stationId,
+        "echo   Print Mode : " + modeBanner,
+        "echo   Port       : 5050 (Keep this window minimized while printing)",
+        "echo ============================================================",
+        "echo.",
+        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"",
+        "pause"
+      ];
 
-      const blob = new Blob([batContent.replace(/\n/g, '\r\n')], { type: 'application/bat' });
+      const blob = new Blob([batLines.join('\r\n')], { type: 'application/bat' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast(`Downloaded ${filename} (Zero-Install Windows Bridge)`);
+      showToast('Downloaded ' + filename + ' (Zero-Install Windows Bridge)');
     }
 
     // ==========================================
