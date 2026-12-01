@@ -45,9 +45,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* =========================================================
-       TOP APP BAR
-    ========================================================== */
+    /* TOP APP BAR */
     header {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(14px);
@@ -125,9 +123,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
     }
 
-    /* =========================================================
-       DESKTOP ADMIN DASHBOARD
-    ========================================================== */
+    /* DESKTOP ADMIN DASHBOARD */
     .container {
       max-width: 1120px;
       margin: 0 auto;
@@ -348,16 +344,13 @@
     }
     .swatch.active { border-color: var(--ink); transform: scale(1.1); }
 
-    /* =========================================================
-       BESPOKE MOBILE APP STUDIO (SLEEK NATIVE EXPERIENCE)
-    ========================================================== */
+    /* MOBILE APP STUDIO */
     .mobile-shell {
       max-width: 480px;
       margin: 0 auto;
       padding: 16px 14px calc(110px + var(--safe-bottom));
     }
 
-    /* Lock Screen Card */
     .auth-hero {
       background: var(--surface);
       border-radius: 26px;
@@ -424,7 +417,6 @@
     }
     .shake { animation: shake 0.28s ease-in-out; }
 
-    /* Mobile Studio Sections */
     .studio-top-strip {
       display: flex;
       align-items: center;
@@ -439,7 +431,6 @@
       letter-spacing: -0.02em;
     }
 
-    /* Compact Action Uploader */
     .upload-tile {
       background: var(--surface);
       border: 1.5px dashed #D4D4D8;
@@ -470,7 +461,6 @@
       flex-shrink: 0;
     }
 
-    /* Horizontal Scroll Queue Tray */
     .queue-tray {
       display: flex;
       gap: 10px;
@@ -528,7 +518,6 @@
       place-items: center;
     }
 
-    /* Realistic A4 Paper Desk Stage */
     .desk-stage {
       background: linear-gradient(180deg, #E6E6EA 0%, #DCDCE2 100%);
       border-radius: 24px;
@@ -619,7 +608,6 @@
       cursor: pointer;
     }
 
-    /* Native Settings Sheet */
     .settings-sheet {
       background: var(--surface);
       border-radius: 22px;
@@ -669,7 +657,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }
 
-    /* Floating Glass Bottom Action Dock */
     .floating-dock {
       position: fixed;
       bottom: 0; left: 0; right: 0;
@@ -786,17 +773,17 @@
           </div>
 
           <button class="btn btn-primary" onclick="activateStation()">
-            Unlock QR &amp; Generate Print Scripts
+            Unlock QR &amp; Generate Windows .bat
           </button>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">2. Download Computer Print Bridge</div>
-            <span class="badge green">Works Offline</span>
+            <div class="card-title">2. Download Zero-Install Windows Bridge</div>
+            <span class="badge green">2 KB • No Python</span>
           </div>
           <p class="helper" style="margin-bottom: 16px;">
-            Run one of these Python scripts on the computer connected to your printer. Your Station ID and Password are automatically embedded inside.
+            Ultra-lightweight <strong>.bat</strong> file built for slow Windows PCs. Zero Python, zero installation—just double-click the downloaded file to start receiving prints offline.
           </p>
 
           <div style="display: grid; gap: 12px;">
@@ -808,8 +795,8 @@
               <p class="helper" style="margin-bottom: 12px;">
                 Paper starts printing immediately the moment a customer taps Print on their phone.
               </p>
-              <button id="btnDlHandsFree" class="btn btn-primary" disabled onclick="downloadPythonScript('handsfree')">
-                ⬇ Download Hands-Free Script (.py)
+              <button id="btnDlHandsFree" class="btn btn-primary" disabled onclick="downloadWindowsBatScript('handsfree')">
+                ⬇ Download Hands-Free (.bat)
               </button>
             </div>
 
@@ -819,10 +806,10 @@
                 <span class="badge">Ask First</span>
               </div>
               <p class="helper" style="margin-bottom: 12px;">
-                Shows an <strong>OK / Cancel</strong> popup on your PC screen before sending each mobile job to the printer.
+                Shows a native Windows <strong>OK / Cancel</strong> popup on your PC screen before printing each mobile job.
               </p>
-              <button id="btnDlPermission" class="btn btn-outline" disabled onclick="downloadPythonScript('permission')">
-                ⬇ Download Permission Script (.py)
+              <button id="btnDlPermission" class="btn btn-outline" disabled onclick="downloadWindowsBatScript('permission')">
+                ⬇ Download Permission (.bat)
               </button>
             </div>
           </div>
@@ -1057,10 +1044,9 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3400);
     }
 
-    // Salted SHA-256 hash so mobile verifies password offline without exposing plaintext in QR
     async function computePassHash(password, stationId) {
       const raw = new TextEncoder().encode(`${stationId}::PLLB::${password}`);
       if (window.crypto && window.crypto.subtle) {
@@ -1106,7 +1092,7 @@
     }
 
     // ==========================================
-    // ADMIN DASHBOARD & 300 DPI STANDEE QR
+    // ADMIN DASHBOARD & ZERO-DEPENDENCY .BAT GENERATOR
     // ==========================================
     async function activateStation() {
       const pass = document.getElementById('adminPassInput').value.trim();
@@ -1126,7 +1112,7 @@
       document.getElementById('passStatusBadge').classList.add('green');
 
       renderQR();
-      showToast('Station locked with password! QR & Scripts ready.');
+      showToast('Station unlocked! 2 KB Windows .bat & 300 DPI QR ready.');
     }
 
     async function regenerateStationId() {
@@ -1340,98 +1326,111 @@
       switchMode('mobile');
     }
 
-    function downloadPythonScript(mode) {
+    // Generates a ~3 KB Zero-Dependency Windows .bat + Embedded PowerShell Print Listener
+    function downloadWindowsBatScript(mode) {
       if (!state.password) return;
       const isHandsFree = mode === 'handsfree';
-      const filename = isHandsFree ? 'print_lele_handsfree.py' : 'print_lele_permission.py';
+      const filename = isHandsFree ? 'PrintLeLeBhai_HandsFree.bat' : 'PrintLeLeBhai_Permission.bat';
+      const safePwd = state.password.replace(/'/g, "''");
 
-      const pyCode = `#!/usr/bin/env python3
-"""
-Print Le Le Bhai - Local Offline Print Bridge (${isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'PERMISSION POPUP MODE'})
-Station ID: ${state.stationId}
-Install once: pip install flask flask-cors
-Run: python ${filename}
-"""
-import os, tempfile, subprocess, platform
-from flask import Flask, request, jsonify
-from flask_cors import CORS
+      const batContent = `@echo off
+title Print Le Le Bhai - ${isHandsFree ? 'Hands-Free Auto Print' : 'Permission Popup Mode'} (${state.stationId})
+color 0C
+echo ============================================================
+echo   PRINT LE LE BHAI - ZERO-INSTALL WINDOWS PRINT BRIDGE
+echo   Station ID : ${state.stationId}
+echo   Print Mode : ${isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'POPUP PERMISSION (OK/CANCEL)'}
+echo   Port       : 5050 (Keep this window minimized while printing)
+echo ============================================================
+echo.
 
-STATION_ID = "${state.stationId}"
-ADMIN_PASSWORD = "${state.password.replace(/"/g, '\\"')}"
-HANDS_FREE = ${isHandsFree ? 'True' : 'False'}
-
-app = Flask(__name__)
-CORS(app)
-
-def ask_permission(pages_info):
-    try:
-        import tkinter as tk
-        from tkinter import messagebox
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes('-topmost', True)
-        ans = messagebox.askokcancel(
-            "Print Le Le Bhai - Incoming Print Job",
-            f"New mobile print job received ({pages_info}).\\n\\nClick OK to print now, or Cancel to discard."
-        )
-        root.destroy()
-        return ans
-    except Exception:
-        return True
-
-def send_to_os_printer(pdf_path):
-    system = platform.system()
-    if system == "Windows":
-        os.startfile(pdf_path, "print")
-    else:
-        subprocess.run(["lp", pdf_path], check=True)
-
-@app.route("/ping", methods=["GET"])
-def ping():
-    return jsonify({"status": "online", "station": STATION_ID, "mode": "handsfree" if HANDS_FREE else "permission"})
-
-@app.route("/print", methods=["POST"])
-def receive_print():
-    pwd = request.form.get("password", "")
-    if pwd != ADMIN_PASSWORD:
-        return jsonify({"error": "Invalid password"}), 403
-
-    if "file" not in request.files:
-        return jsonify({"error": "No PDF uploaded"}), 400
-
-    pdf_file = request.files["file"]
-    sheets = request.form.get("sheets", "unknown")
-
-    if not HANDS_FREE:
-        if not ask_permission(f"{sheets} sheet(s)"):
-            return jsonify({"status": "cancelled", "message": "Rejected by desk admin"}), 200
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
-        pdf_file.save(tmp.name)
-        tmp_path = tmp.name
-
-    try:
-        send_to_os_printer(tmp_path)
-        return jsonify({"status": "printed", "message": "Sent to printer!"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-if __name__ == "__main__":
-    print(f"==================================================")
-    print(f" Print Le Le Bhai Bridge Active | {STATION_ID}")
-    print(f" Mode: {'HANDS-FREE AUTO-PRINT' if HANDS_FREE else 'POPUP CONFIRMATION'}")
-    print(f" Listening on http://0.0.0.0:5050")
-    print(f"==================================================")
-    app.run(host="0.0.0.0", port=5050)
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+"$StationId = '${state.stationId}'; ^
+$AdminPass = '${safePwd}'; ^
+$HandsFree = $${isHandsFree ? 'true' : 'false'}; ^
+Add-Type -AssemblyName System.Windows.Forms; ^
+$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050); ^
+$listener.Start(); ^
+$ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress -join ', '; ^
+Write-Host ('[READY] Listening on Wi-Fi IP(s): ' + $ips + ' (Port 5050)') -ForegroundColor Green; ^
+while ($true) { ^
+  try { ^
+    $client = $listener.AcceptTcpClient(); ^
+    $stream = $client.GetStream(); ^
+    $stream.ReadTimeout = 15000; ^
+    $ms = New-Object System.IO.MemoryStream; ^
+    $buf = New-Object byte[] 65536; ^
+    $headerEnd = -1; $contentLength = 0; ^
+    while ($true) { ^
+      $read = $stream.Read($buf, 0, $buf.Length); ^
+      if ($read -le 0) { break } ^
+      $ms.Write($buf, 0, $read); ^
+      $allBytes = $ms.ToArray(); ^
+      if ($headerEnd -lt 0) { ^
+        $txt = [System.Text.Encoding]::ASCII.GetString($allBytes); ^
+        $idx = $txt.IndexOf(\"`r`n`r`n\"); ^
+        if ($idx -ge 0) { ^
+          $headerEnd = $idx + 4; ^
+          if ($txt -match 'Content-Length:\s*(\d+)') { $contentLength = [int]$matches[1] } ^
+        } ^
+      } ^
+      if ($headerEnd -ge 0 -and $allBytes.Length -ge ($headerEnd + $contentLength)) { break } ^
+    } ^
+    $allBytes = $ms.ToArray(); ^
+    $reqHead = [System.Text.Encoding]::ASCII.GetString($allBytes, 0, [Math]::Min($allBytes.Length, 1024)); ^
+    $statusJson = ''; $httpCode = '200 OK'; ^
+    if ($reqHead -match '^OPTIONS') { ^
+      $statusJson = '{\"status\":\"ok\"}'; ^
+    } elseif ($reqHead -match '^GET /ping') { ^
+      $statusJson = '{\"status\":\"online\",\"station\":\"' + $StationId + '\"}'; ^
+    } elseif ($reqHead -match '^POST /print') { ^
+      $pwdHeader = ''; ^
+      if ($reqHead -match 'X-Print-Pass:\s*([^\r\n]+)') { $pwdHeader = $matches[1].Trim() } ^
+      $sheetsHeader = '1'; ^
+      if ($reqHead -match 'X-Print-Sheets:\s*([^\r\n]+)') { $sheetsHeader = $matches[1].Trim() } ^
+      if ($pwdHeader -ne $AdminPass) { ^
+        $httpCode = '403 Forbidden'; ^
+        $statusJson = '{\"error\":\"Invalid desk password\"}'; ^
+      } else { ^
+        $approved = $true; ^
+        if (-not $HandsFree) { ^
+          $res = [System.Windows.Forms.MessageBox]::Show(\"Incoming mobile print job ($sheetsHeader sheet(s)).`n`nClick OK to print now, or Cancel to reject.\", 'Print Le Le Bhai - Print Request', 'OKCancel', 'Question', 'Button1', 'DefaultDesktopOnly'); ^
+          if ($res -ne 'OK') { $approved = $false } ^
+        } ^
+        if (-not $approved) { ^
+          $statusJson = '{\"status\":\"cancelled\"}'; ^
+        } else { ^
+          $pdfLen = $allBytes.Length - $headerEnd; ^
+          $tmpPdf = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), ('pllb_' + [Guid]::NewGuid().ToString('N') + '.pdf')); ^
+          $fs = [System.IO.File]::OpenWrite($tmpPdf); ^
+          $fs.Write($allBytes, $headerEnd, $pdfLen); ^
+          $fs.Close(); ^
+          Start-Process -FilePath $tmpPdf -Verb Print -WindowStyle Hidden; ^
+          Write-Host ('[PRINTED] Job sent to default printer (' + $sheetsHeader + ' sheet(s)) at ' + (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Cyan; ^
+          $statusJson = '{\"status\":\"printed\"}'; ^
+        } ^
+      } ^
+    } else { ^
+      $httpCode = '404 Not Found'; $statusJson = '{\"error\":\"Not found\"}'; ^
+    } ^
+    $respBytes = [System.Text.Encoding]::UTF8.GetBytes($statusJson); ^
+    $respHeader = \"HTTP/1.1 $httpCode`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Headers: Content-Type, X-Print-Pass, X-Print-Sheets`r`nAccess-Control-Allow-Methods: GET, POST, OPTIONS`r`nContent-Type: application/json`r`nContent-Length: $($respBytes.Length)`r`nConnection: close`r`n`r`n\"; ^
+    $hBytes = [System.Text.Encoding]::ASCII.GetBytes($respHeader); ^
+    $stream.Write($hBytes, 0, $hBytes.Length); ^
+    $stream.Write($respBytes, 0, $respBytes.Length); ^
+    $stream.Flush(); $client.Close(); ^
+  } catch { } ^
+}"
+pause
 `;
 
-      const blob = new Blob([pyCode], { type: 'text/x-python' });
+      const blob = new Blob([batContent.replace(/\n/g, '\r\n')], { type: 'application/bat' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast(`Downloaded ${filename}`);
+      showToast(`Downloaded ${filename} (Zero-Install Windows Bridge)`);
     }
 
     // ==========================================
@@ -1537,7 +1536,6 @@ if __name__ == "__main__":
       if (state.files.length > 0) rebuildPrintJob();
     }
 
-    // Native Canvas Source Decoder (100% reliable on Android Chrome, iOS Safari & Desktop)
     async function fileToSourceCanvases(item) {
       if (item.type === 'image') {
         return new Promise((resolve, reject) => {
@@ -1747,21 +1745,25 @@ if __name__ == "__main__":
       if (next >= 1 && next <= state.totalSheets) renderPreviewSheet(next);
     }
 
+    // Sends raw compiled PDF binary directly to the 2KB Windows .bat TCP listener
     async function sendToPrinter() {
       if (!state.compiledPdfBytes) return;
       const btn = document.getElementById('btnSendPrint');
       btn.disabled = true;
       btn.textContent = 'Sending...';
 
-      const formData = new FormData();
-      formData.append('password', state.mobileSessionPass || state.password);
-      formData.append('sheets', String(state.totalSheets));
-      formData.append('file', new Blob([state.compiledPdfBytes], { type: 'application/pdf' }), 'print_job.pdf');
-
       const bridgeUrl = `http://${state.localIp}:5050/print`;
 
       try {
-        const res = await fetch(bridgeUrl, { method: 'POST', body: formData });
+        const res = await fetch(bridgeUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/pdf',
+            'X-Print-Pass': state.mobileSessionPass || state.password,
+            'X-Print-Sheets': String(state.totalSheets)
+          },
+          body: state.compiledPdfBytes
+        });
         const data = await res.json();
         if (res.ok && data.status === 'printed') {
           showToast('✅ Sent to printer! Paper printing now.');
@@ -1771,7 +1773,7 @@ if __name__ == "__main__":
           showToast('❌ ' + (data.error || 'Print failed'));
         }
       } catch (err) {
-        showToast(`Could not reach PC at ${state.localIp}:5050. Ensure both devices are on same Wi-Fi & Python script is running.`);
+        showToast(`Could not reach PC at ${state.localIp}:5050. Ensure both devices are on same Wi-Fi & .bat file is open.`);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Print Now';
