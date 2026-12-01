@@ -1045,9 +1045,9 @@
       qrColor: '#FF385C',
       qrInstance: null,
       files: [],
+      sourcePageCanvases: [],
       opts: { nup: 1, scale: 'fit', color: 'color', orient: 'portrait' },
       compiledPdfBytes: null,
-      previewPdfDoc: null,
       currentSheet: 1,
       totalSheets: 0
     };
@@ -1067,7 +1067,6 @@
         const digest = await crypto.subtle.digest('SHA-256', raw);
         return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
       }
-      // Fallback deterministic hash for non-HTTPS local testing
       let h = 2166136261;
       for (let i = 0; i < raw.length; i++) {
         h ^= raw[i];
@@ -1452,7 +1451,6 @@ if __name__ == "__main__":
         return;
       }
 
-      // 1. Validate against salted SHA-256 hash embedded in QR (works 100% offline!)
       if (state.passHash) {
         const enteredHash = await computePassHash(entered, state.stationId);
         if (enteredHash !== state.passHash) {
@@ -1539,57 +1537,130 @@ if __name__ == "__main__":
       if (state.files.length > 0) rebuildPrintJob();
     }
 
-    // Cross-platform pixel-level grayscale converter (works on iOS Safari + Android + Desktop)
-    async function processImageToJpeg(file, grayscale) {
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          try {
-            // Cap oversized 48MP mobile camera photos to 2200px max side to prevent mobile RAM crash
-            const maxDim = 2200;
-            let w = img.naturalWidth || img.width;
-            let h = img.naturalHeight || img.height;
-            if (w > maxDim || h > maxDim) {
-              const ratio = Math.min(maxDim / w, maxDim / h);
-              w = Math.round(w * ratio);
-              h = Math.round(h * ratio);
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-
-            if (grayscale) {
-              const imgData = ctx.getImageData(0, 0, w, h);
-              const d = imgData.data;
-              for (let i = 0; i < d.length; i += 4) {
-                const lum = Math.min(255, Math.max(0, (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - 128) * 1.12 + 128));
-                d[i] = d[i + 1] = d[i + 2] = lum;
+    // Native Canvas Source Decoder (100% reliable on Android Chrome, iOS Safari & Desktop)
+    async function fileToSourceCanvases(item) {
+      if (item.type === 'image') {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 1800;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
               }
-              ctx.putImageData(imgData, 0, 0);
-            }
+              const c = document.createElement('canvas');
+              c.width = w;
+              c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve([c]);
+            };
+            img.onerror = () => reject(new Error('Could not decode image'));
+            img.src = reader.result;
+          };
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(item.file);
+        });
+      } else {
+        const buf = await item.file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          disableWorker: true
+        }).promise;
 
-            canvas.toBlob(async (blob) => {
-              URL.revokeObjectURL(url);
-              if (!blob) return reject(new Error('Image encode failed'));
-              resolve(await blob.arrayBuffer());
-            }, 'image/jpeg', 0.9);
-          } catch (e) {
-            URL.revokeObjectURL(url);
-            reject(e);
-          }
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error('Image load failed'));
-        };
-        img.src = url;
-      });
+        const canvases = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 1.6 });
+          const c = document.createElement('canvas');
+          c.width = Math.floor(vp.width);
+          c.height = Math.floor(vp.height);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          canvases.push(c);
+        }
+        return canvases;
+      }
+    }
+
+    function applyGrayscaleToCanvas(srcCanvas) {
+      const c = document.createElement('canvas');
+      c.width = srcCanvas.width;
+      c.height = srcCanvas.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(srcCanvas, 0, 0);
+      const imgData = ctx.getImageData(0, 0, c.width, c.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = Math.min(255, Math.max(0, (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - 128) * 1.12 + 128));
+        d[i] = d[i + 1] = d[i + 2] = lum;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    function composeSheetToCanvas(sheetNum, targetCanvas, pixelWidth) {
+      const nup = state.opts.nup;
+      const isLandscape = state.opts.orient === 'landscape';
+      const aspect = isLandscape ? (841.89 / 595.28) : (595.28 / 841.89);
+
+      const sheetW = pixelWidth;
+      const sheetH = Math.round(pixelWidth / aspect);
+      const margin = state.opts.scale === 'margin' ? Math.round(sheetW * 0.048) : Math.round(sheetW * 0.018);
+
+      targetCanvas.width = sheetW;
+      targetCanvas.height = sheetH;
+      const ctx = targetCanvas.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, sheetW, sheetH);
+
+      const cols = nup === 1 ? 1 : 2;
+      const rows = nup === 4 ? 2 : 1;
+      const cellW = (sheetW - margin * (cols + 1)) / cols;
+      const cellH = (sheetH - margin * (rows + 1)) / rows;
+
+      const startIdx = (sheetNum - 1) * nup;
+      for (let slot = 0; slot < nup && (startIdx + slot) < state.sourcePageCanvases.length; slot++) {
+        let src = state.sourcePageCanvases[startIdx + slot];
+        if (state.opts.color === 'bw') {
+          src = applyGrayscaleToCanvas(src);
+        }
+
+        const col = slot % cols;
+        const row = Math.floor(slot / cols);
+        const cellX = margin + col * (cellW + margin);
+        const cellY = margin + row * (cellH + margin);
+
+        const scaleX = cellW / src.width;
+        const scaleY = cellH / src.height;
+        const factor = state.opts.scale === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+
+        const drawW = src.width * factor;
+        const drawH = src.height * factor;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cellX, cellY, cellW, cellH);
+        ctx.clip();
+        ctx.drawImage(
+          src,
+          cellX + (cellW - drawW) / 2,
+          cellY + (cellH - drawH) / 2,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+      }
     }
 
     async function rebuildPrintJob() {
@@ -1599,6 +1670,7 @@ if __name__ == "__main__":
 
       if (state.files.length === 0) {
         state.compiledPdfBytes = null;
+        state.sourcePageCanvases = [];
         state.totalSheets = 0;
         paperFrame.classList.add('hidden');
         nav.classList.add('hidden');
@@ -1610,125 +1682,59 @@ if __name__ == "__main__":
         return;
       }
 
-      document.getElementById('previewStatus').textContent = 'Formatting...';
+      document.getElementById('previewStatus').textContent = 'Rendering...';
 
       try {
-        const { PDFDocument } = PDFLib;
-        const rawDoc = await PDFDocument.create();
-
+        const allPages = [];
         for (const item of state.files) {
-          if (item.type === 'pdf') {
-            const buf = await item.file.arrayBuffer();
-            const srcPdf = await PDFDocument.load(buf, { ignoreEncryption: true });
-            const indices = srcPdf.getPageIndices();
-            const copied = await rawDoc.copyPages(srcPdf, indices);
-            copied.forEach(p => rawDoc.addPage(p));
-          } else {
-            const processedBytes = await processImageToJpeg(item.file, state.opts.color === 'bw');
-            const img = await rawDoc.embedJpg(processedBytes);
-            const page = rawDoc.addPage([595.28, 841.89]);
-            const { width, height } = img.scaleToFit(555, 801);
-            page.drawImage(img, {
-              x: (595.28 - width) / 2,
-              y: (841.89 - height) / 2,
-              width,
-              height
-            });
-          }
+          const pages = await fileToSourceCanvases(item);
+          allPages.push(...pages);
         }
+        state.sourcePageCanvases = allPages;
 
+        const totalRaw = allPages.length;
+        const nup = state.opts.nup;
+        state.totalSheets = Math.ceil(totalRaw / nup);
+        state.currentSheet = 1;
+
+        await renderPreviewSheet(1);
+
+        const { PDFDocument } = PDFLib;
         const outDoc = await PDFDocument.create();
         const isLandscape = state.opts.orient === 'landscape';
-        const sheetW = isLandscape ? 841.89 : 595.28;
-        const sheetH = isLandscape ? 595.28 : 841.89;
-        const margin = state.opts.scale === 'margin' ? 28 : 10;
+        const pdfW = isLandscape ? 841.89 : 595.28;
+        const pdfH = isLandscape ? 595.28 : 841.89;
 
-        const totalRaw = rawDoc.getPageCount();
-        const nup = state.opts.nup;
-        const embeddedPages = await outDoc.embedPages(rawDoc.getPages());
-
-        for (let i = 0; i < totalRaw; i += nup) {
-          const sheet = outDoc.addPage([sheetW, sheetH]);
-          const cols = nup === 1 ? 1 : 2;
-          const rows = nup === 4 ? 2 : 1;
-          const cellW = (sheetW - margin * (cols + 1)) / cols;
-          const cellH = (sheetH - margin * (rows + 1)) / rows;
-
-          for (let slot = 0; slot < nup && (i + slot) < totalRaw; slot++) {
-            const ep = embeddedPages[i + slot];
-            const col = slot % cols;
-            const row = Math.floor(slot / cols);
-
-            const scaleX = cellW / ep.width;
-            const scaleY = cellH / ep.height;
-            const factor = state.opts.scale === 'fill' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
-
-            const drawW = ep.width * factor;
-            const drawH = ep.height * factor;
-            const cellX = margin + col * (cellW + margin);
-            const cellY = sheetH - margin - (row + 1) * cellH - row * margin;
-
-            sheet.drawPage(ep, {
-              x: cellX + (cellW - drawW) / 2,
-              y: cellY + (cellH - drawH) / 2,
-              width: drawW,
-              height: drawH
-            });
-          }
+        const sheetCanvas = document.createElement('canvas');
+        for (let s = 1; s <= state.totalSheets; s++) {
+          composeSheetToCanvas(s, sheetCanvas, 1240);
+          const jpgBlob = await new Promise(res => sheetCanvas.toBlob(res, 'image/jpeg', 0.92));
+          const jpgBytes = await jpgBlob.arrayBuffer();
+          const jpgImg = await outDoc.embedJpg(jpgBytes);
+          const page = outDoc.addPage([pdfW, pdfH]);
+          page.drawImage(jpgImg, { x: 0, y: 0, width: pdfW, height: pdfH });
         }
 
-        const savedBytes = await outDoc.save();
-        state.compiledPdfBytes = savedBytes;
-        state.totalSheets = outDoc.getPageCount();
-        state.currentSheet = 1;
+        state.compiledPdfBytes = await outDoc.save();
 
         document.getElementById('sheetSummaryBadge').textContent = `${state.totalSheets} sheet${state.totalSheets > 1 ? 's' : ''}`;
         document.getElementById('bottomTotalText').textContent = `${state.totalSheets} Sheet${state.totalSheets > 1 ? 's' : ''}`;
         document.getElementById('previewStatus').textContent = `${totalRaw} pg → ${state.totalSheets} A4`;
         document.getElementById('btnSendPrint').disabled = false;
-
-        // Render via PDF.js using an isolated Uint8Array copy
-        const pdfCopy = new Uint8Array(savedBytes.byteLength);
-        pdfCopy.set(savedBytes);
-        const loadingTask = pdfjsLib.getDocument({ data: pdfCopy });
-        state.previewPdfDoc = await loadingTask.promise;
-        await renderPreviewSheet(1);
       } catch (err) {
         console.error('Preview build error:', err);
-        document.getElementById('previewStatus').textContent = 'Ready to print';
-        showToast('Preview notice: ' + (err.message || 'Check file format'));
+        document.getElementById('previewStatus').textContent = 'Preview error';
+        showToast('Could not load file: ' + (err.message || 'Unknown error'));
       }
     }
 
     async function renderPreviewSheet(num) {
-      if (!state.previewPdfDoc) return;
+      if (!state.sourcePageCanvases.length) return;
       state.currentSheet = num;
-      const page = await state.previewPdfDoc.getPage(num);
-
-      const baseVp = page.getViewport({ scale: 1 });
-      const targetWidth = Math.min(window.innerWidth - 64, 340) * Math.min(window.devicePixelRatio || 1, 2);
-      const scale = targetWidth / baseVp.width;
-      const viewport = page.getViewport({ scale });
 
       const canvas = document.getElementById('previewCanvas');
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      await page.render({ canvasContext: ctx, viewport }).promise;
-
-      if (state.opts.color === 'bw') {
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const d = imgData.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const avg = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          d[i] = d[i + 1] = d[i + 2] = avg;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      }
+      const displayW = Math.min(window.innerWidth - 64, 340) * Math.min(window.devicePixelRatio || 1, 2);
+      composeSheetToCanvas(num, canvas, Math.round(displayW));
 
       document.getElementById('paperFrame').classList.remove('hidden');
       document.getElementById('previewEmptyMsg').classList.add('hidden');
