@@ -45,7 +45,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* TOP APP BAR */
     header {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(14px);
@@ -123,7 +122,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
     }
 
-    /* DESKTOP ADMIN DASHBOARD */
     .container {
       max-width: 1120px;
       margin: 0 auto;
@@ -480,7 +478,7 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      max-width: 210px;
+      max-width: 225px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
     }
 
@@ -501,7 +499,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 115px;
+      max-width: 120px;
     }
 
     .queue-del {
@@ -626,6 +624,9 @@
       letter-spacing: 0.05em;
       color: var(--ink-muted);
       margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .ios-seg {
@@ -655,6 +656,19 @@
       background: var(--surface);
       color: var(--brand);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .range-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .range-input {
+      padding: 10px 12px !important;
+      font-size: 0.88rem !important;
+      border-radius: 12px !important;
+      background: #F8F8FA !important;
     }
 
     .floating-dock {
@@ -768,7 +782,7 @@
             </div>
             <div>
               <label for="localIpInput">Computer Local IP (Offline Wi-Fi)</label>
-              <input type="text" id="localIpInput" value="192.168.1.50" placeholder="e.g. 192.168.1.50" />
+              <input type="text" id="localIpInput" value="192.168.1.12" placeholder="e.g. 192.168.1.12" />
             </div>
           </div>
 
@@ -779,11 +793,11 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">2. Download Zero-Install Windows Bridge</div>
-            <span class="badge green">2 KB • No Python</span>
+            <div class="card-title">2. Download Background Windows Bridge</div>
+            <span class="badge green">Runs Silently • No Terminal</span>
           </div>
           <p class="helper" style="margin-bottom: 16px;">
-            Ultra-lightweight <strong>.bat</strong> file built for slow Windows PCs. Zero Python, zero installation—just double-click the downloaded file to start receiving prints offline.
+            Double-click once—it starts silently in the background and closes its window automatically so it never stops if you close terminals.
           </p>
 
           <div style="display: grid; gap: 12px;">
@@ -793,7 +807,7 @@
                 <span class="badge">Zero Clicks</span>
               </div>
               <p class="helper" style="margin-bottom: 12px;">
-                Paper starts printing immediately the moment a customer taps Print on their phone.
+                Paper starts printing immediately in 300 DPI HD the moment a customer taps Print on their phone.
               </p>
               <button id="btnDlHandsFree" class="btn btn-primary" disabled onclick="downloadWindowsBatScript('handsfree')">
                 ⬇ Download Hands-Free (.bat)
@@ -968,6 +982,28 @@
 
       <!-- Native Segmented Layout Controls -->
       <div class="settings-sheet">
+        <!-- NEW: Specific Page / Range Selector -->
+        <div class="setting-block">
+          <div class="setting-label">
+            <span>Pages to Print</span>
+            <span id="totalPagesHint" style="color: var(--brand); font-weight: 700;">All Pages</span>
+          </div>
+          <div class="ios-seg two" style="margin-bottom: 8px;">
+            <button id="btnRangeAll" class="active" onclick="setRangeMode('all')">All Pages</button>
+            <button id="btnRangeCustom" onclick="setRangeMode('custom')">Custom Range</button>
+          </div>
+          <div id="customRangeWrap" class="range-row hidden">
+            <input
+              type="text"
+              id="pageRangeInput"
+              class="range-input"
+              placeholder="e.g. 1-3, 5, 8-10"
+              oninput="onPageRangeInput()"
+            />
+            <button class="btn btn-soft btn-sm" onclick="clearPageRange()">Reset</button>
+          </div>
+        </div>
+
         <div class="setting-block">
           <div class="setting-label">Pages Per Sheet</div>
           <div class="ios-seg">
@@ -1009,7 +1045,7 @@
         <div class="dock-inner">
           <div>
             <div class="dock-sheets" id="bottomTotalText">0 Sheets</div>
-            <div class="dock-sub" id="bridgeConnText">Ready to send</div>
+            <div class="dock-sub" id="bridgeConnText">300 DPI Print Quality</div>
           </div>
           <button id="btnSendPrint" class="btn btn-primary dock-print-btn" disabled onclick="sendToPrinter()">
             Print Now
@@ -1028,11 +1064,14 @@
       stationId: 'PLLB-' + Math.floor(100000 + Math.random() * 900000),
       password: '',
       passHash: '',
-      localIp: '192.168.1.50',
+      localIp: '192.168.1.12',
       qrColor: '#FF385C',
       qrInstance: null,
       files: [],
-      sourcePageCanvases: [],
+      allDecodedPages: [],     // Every page decoded at 300 DPI print quality
+      filteredPages: [],       // Pages matching custom range (e.g. "1-3, 5")
+      rangeMode: 'all',
+      rangeSpec: '',
       opts: { nup: 1, scale: 'fit', color: 'color', orient: 'portrait' },
       compiledPdfBytes: null,
       currentSheet: 1,
@@ -1092,7 +1131,7 @@
     }
 
     // ==========================================
-    // ADMIN DASHBOARD & ZERO-DEPENDENCY .BAT GENERATOR
+    // ADMIN DASHBOARD & DETACHED BACKGROUND .BAT
     // ==========================================
     async function activateStation() {
       const pass = document.getElementById('adminPassInput').value.trim();
@@ -1112,7 +1151,7 @@
       document.getElementById('passStatusBadge').classList.add('green');
 
       renderQR();
-      showToast('Station unlocked! 2 KB Windows .bat & 300 DPI QR ready.');
+      showToast('Station unlocked! Background .bat & 300 DPI QR ready.');
     }
 
     async function regenerateStationId() {
@@ -1326,14 +1365,12 @@
       switchMode('mobile');
     }
 
-    // Generates a ~3 KB Zero-Dependency Windows .bat + Embedded PowerShell Print Listener
+    // Generates a self-detaching background .bat script (runs invisibly even after terminal closes!)
     function downloadWindowsBatScript(mode) {
       if (!state.password) return;
       const isHandsFree = mode === 'handsfree';
       const filename = isHandsFree ? 'PrintLeLeBhai_HandsFree.bat' : 'PrintLeLeBhai_Permission.bat';
       const safePwd = state.password.replace(/'/g, "''");
-      const modeTitle = isHandsFree ? 'Hands-Free Auto Print' : 'Permission Popup Mode';
-      const modeBanner = isHandsFree ? 'HANDS-FREE AUTO PRINT' : 'POPUP PERMISSION (OK/CANCEL)';
       const hfBool = isHandsFree ? '$true' : '$false';
 
       const psLines = [
@@ -1341,15 +1378,12 @@
         "$AdminPass = '" + safePwd + "';",
         "$HandsFree = " + hfBool + ";",
         "Add-Type -AssemblyName System.Windows.Forms;",
-        "$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050);",
-        "$listener.Start();",
-        "$ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress -join ', ';",
-        "Write-Host ('[READY] Listening on Wi-Fi IP(s): ' + $ips + ' (Port 5050)') -ForegroundColor Green;",
+        "try { $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050); $listener.Start(); } catch { [System.Windows.Forms.MessageBox]::Show('Print Le Le Bhai is already running in the background on Port 5050!', 'Print Le Le Bhai'); exit }",
         "while ($true) {",
         "  try {",
         "    $client = $listener.AcceptTcpClient();",
         "    $stream = $client.GetStream();",
-        "    $stream.ReadTimeout = 15000;",
+        "    $stream.ReadTimeout = 20000;",
         "    $ms = New-Object System.IO.MemoryStream;",
         "    $buf = New-Object byte[] 65536;",
         "    $headerEnd = -1; $contentLength = 0;",
@@ -1398,7 +1432,6 @@
         "          $fs.Write($allBytes, $headerEnd, $pdfLen);",
         "          $fs.Close();",
         "          Start-Process -FilePath $tmpPdf -Verb Print -WindowStyle Hidden;",
-        "          Write-Host ('[PRINTED] Job sent to default printer (' + $sheetsHeader + ' sheet(s)) at ' + (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Cyan;",
         "          $statusJson = '{\"status\":\"printed\"}';",
         "        }",
         "      }",
@@ -1415,19 +1448,11 @@
         "}"
       ];
 
+      // Launch PowerShell completely detached (-WindowStyle Hidden) so closing CMD leaves server running!
       const batLines = [
         "@echo off",
-        "title Print Le Le Bhai - " + modeTitle + " (" + state.stationId + ")",
-        "color 0C",
-        "echo ============================================================",
-        "echo   PRINT LE LE BHAI - ZERO-INSTALL WINDOWS PRINT BRIDGE",
-        "echo   Station ID : " + state.stationId,
-        "echo   Print Mode : " + modeBanner,
-        "echo   Port       : 5050 (Keep this window minimized while printing)",
-        "echo ============================================================",
-        "echo.",
-        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"",
-        "pause"
+        "start \"\" /B powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"",
+        "exit"
       ];
 
       const blob = new Blob([batLines.join('\r\n')], { type: 'application/bat' });
@@ -1436,7 +1461,7 @@
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast('Downloaded ' + filename + ' (Zero-Install Windows Bridge)');
+      showToast('Downloaded ' + filename + ' (Runs silently in background!)');
     }
 
     // ==========================================
@@ -1503,13 +1528,13 @@
       }
       document.getElementById('fileInput').value = '';
       renderFileList();
-      rebuildPrintJob();
+      decodeAndBuildAll();
     }
 
     function removeFile(idx) {
       state.files.splice(idx, 1);
       renderFileList();
-      rebuildPrintJob();
+      decodeAndBuildAll();
     }
 
     function renderFileList() {
@@ -1535,13 +1560,68 @@
       });
     }
 
+    // Page Range Selector Controls (e.g., "1-3, 5, 8-10")
+    function setRangeMode(mode) {
+      state.rangeMode = mode;
+      document.getElementById('btnRangeAll').classList.toggle('active', mode === 'all');
+      document.getElementById('btnRangeCustom').classList.toggle('active', mode === 'custom');
+      document.getElementById('customRangeWrap').classList.toggle('hidden', mode === 'all');
+      if (mode === 'all') {
+        state.rangeSpec = '';
+        document.getElementById('pageRangeInput').value = '';
+      }
+      if (state.allDecodedPages.length > 0) applyRangeAndCompose();
+    }
+
+    function onPageRangeInput() {
+      state.rangeSpec = document.getElementById('pageRangeInput').value;
+      clearTimeout(window._rangeTimer);
+      window._rangeTimer = setTimeout(() => {
+        if (state.allDecodedPages.length > 0) applyRangeAndCompose();
+      }, 280);
+    }
+
+    function clearPageRange() {
+      setRangeMode('all');
+    }
+
+    function parsePageRange(spec, maxPages) {
+      if (!spec || !spec.trim()) {
+        return Array.from({ length: maxPages }, (_, i) => i);
+      }
+      const selected = new Set();
+      const parts = spec.split(',');
+      for (const part of parts) {
+        const clean = part.trim();
+        if (!clean) continue;
+        if (clean.includes('-')) {
+          const [aStr, bStr] = clean.split('-');
+          const a = parseInt(aStr, 10);
+          const b = parseInt(bStr, 10);
+          if (!isNaN(a) && !isNaN(b)) {
+            const start = Math.max(1, Math.min(a, b));
+            const end = Math.min(maxPages, Math.max(a, b));
+            for (let p = start; p <= end; p++) selected.add(p - 1);
+          }
+        } else {
+          const single = parseInt(clean, 10);
+          if (!isNaN(single) && single >= 1 && single <= maxPages) {
+            selected.add(single - 1);
+          }
+        }
+      }
+      const arr = Array.from(selected).sort((a, b) => a - b);
+      return arr.length > 0 ? arr : Array.from({ length: maxPages }, (_, i) => i);
+    }
+
     function setOpt(key, val, btn) {
       state.opts[key] = val;
       btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if (state.files.length > 0) rebuildPrintJob();
+      if (state.allDecodedPages.length > 0) applyRangeAndCompose();
     }
 
+    // High-DPI (300 DPI) Source Decoder for crisp text and photos
     async function fileToSourceCanvases(item) {
       if (item.type === 'image') {
         return new Promise((resolve, reject) => {
@@ -1549,7 +1629,8 @@
           reader.onload = () => {
             const img = new Image();
             img.onload = () => {
-              const maxDim = 1800;
+              // Preserve up to 3500px (full 300 DPI A4 resolution)
+              const maxDim = 3500;
               let w = img.naturalWidth || img.width;
               let h = img.naturalHeight || img.height;
               if (w > maxDim || h > maxDim) {
@@ -1561,6 +1642,8 @@
               c.width = w;
               c.height = h;
               const ctx = c.getContext('2d');
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(0, 0, w, h);
               ctx.drawImage(img, 0, 0, w, h);
@@ -1582,7 +1665,8 @@
         const canvases = [];
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
-          const vp = page.getViewport({ scale: 1.6 });
+          // Scale 3.0 = ~216–300 DPI crisp vector text rendering
+          const vp = page.getViewport({ scale: 3.0 });
           const c = document.createElement('canvas');
           c.width = Math.floor(vp.width);
           c.height = Math.floor(vp.height);
@@ -1605,7 +1689,7 @@
       const imgData = ctx.getImageData(0, 0, c.width, c.height);
       const d = imgData.data;
       for (let i = 0; i < d.length; i += 4) {
-        const lum = Math.min(255, Math.max(0, (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - 128) * 1.12 + 128));
+        const lum = Math.min(255, Math.max(0, (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - 128) * 1.15 + 128));
         d[i] = d[i + 1] = d[i + 2] = lum;
       }
       ctx.putImageData(imgData, 0, 0);
@@ -1624,6 +1708,8 @@
       targetCanvas.width = sheetW;
       targetCanvas.height = sheetH;
       const ctx = targetCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, sheetW, sheetH);
@@ -1634,8 +1720,8 @@
       const cellH = (sheetH - margin * (rows + 1)) / rows;
 
       const startIdx = (sheetNum - 1) * nup;
-      for (let slot = 0; slot < nup && (startIdx + slot) < state.sourcePageCanvases.length; slot++) {
-        let src = state.sourcePageCanvases[startIdx + slot];
+      for (let slot = 0; slot < nup && (startIdx + slot) < state.filteredPages.length; slot++) {
+        let src = state.filteredPages[startIdx + slot];
         if (state.opts.color === 'bw') {
           src = applyGrayscaleToCanvas(src);
         }
@@ -1667,14 +1753,15 @@
       }
     }
 
-    async function rebuildPrintJob() {
+    async function decodeAndBuildAll() {
       const paperFrame = document.getElementById('paperFrame');
       const emptyMsg = document.getElementById('previewEmptyMsg');
       const nav = document.getElementById('previewNav');
 
       if (state.files.length === 0) {
         state.compiledPdfBytes = null;
-        state.sourcePageCanvases = [];
+        state.allDecodedPages = [];
+        state.filteredPages = [];
         state.totalSheets = 0;
         paperFrame.classList.add('hidden');
         nav.classList.add('hidden');
@@ -1682,11 +1769,12 @@
         document.getElementById('sheetSummaryBadge').textContent = '0 sheets';
         document.getElementById('bottomTotalText').textContent = '0 Sheets';
         document.getElementById('previewStatus').textContent = 'Live A4 Preview';
+        document.getElementById('totalPagesHint').textContent = 'All Pages';
         document.getElementById('btnSendPrint').disabled = true;
         return;
       }
 
-      document.getElementById('previewStatus').textContent = 'Rendering...';
+      document.getElementById('previewStatus').textContent = 'Decoding HD...';
 
       try {
         const allPages = [];
@@ -1694,46 +1782,62 @@
           const pages = await fileToSourceCanvases(item);
           allPages.push(...pages);
         }
-        state.sourcePageCanvases = allPages;
-
-        const totalRaw = allPages.length;
-        const nup = state.opts.nup;
-        state.totalSheets = Math.ceil(totalRaw / nup);
-        state.currentSheet = 1;
-
-        await renderPreviewSheet(1);
-
-        const { PDFDocument } = PDFLib;
-        const outDoc = await PDFDocument.create();
-        const isLandscape = state.opts.orient === 'landscape';
-        const pdfW = isLandscape ? 841.89 : 595.28;
-        const pdfH = isLandscape ? 595.28 : 841.89;
-
-        const sheetCanvas = document.createElement('canvas');
-        for (let s = 1; s <= state.totalSheets; s++) {
-          composeSheetToCanvas(s, sheetCanvas, 1240);
-          const jpgBlob = await new Promise(res => sheetCanvas.toBlob(res, 'image/jpeg', 0.92));
-          const jpgBytes = await jpgBlob.arrayBuffer();
-          const jpgImg = await outDoc.embedJpg(jpgBytes);
-          const page = outDoc.addPage([pdfW, pdfH]);
-          page.drawImage(jpgImg, { x: 0, y: 0, width: pdfW, height: pdfH });
-        }
-
-        state.compiledPdfBytes = await outDoc.save();
-
-        document.getElementById('sheetSummaryBadge').textContent = `${state.totalSheets} sheet${state.totalSheets > 1 ? 's' : ''}`;
-        document.getElementById('bottomTotalText').textContent = `${state.totalSheets} Sheet${state.totalSheets > 1 ? 's' : ''}`;
-        document.getElementById('previewStatus').textContent = `${totalRaw} pg → ${state.totalSheets} A4`;
-        document.getElementById('btnSendPrint').disabled = false;
+        state.allDecodedPages = allPages;
+        await applyRangeAndCompose();
       } catch (err) {
-        console.error('Preview build error:', err);
+        console.error('Decode error:', err);
         document.getElementById('previewStatus').textContent = 'Preview error';
         showToast('Could not load file: ' + (err.message || 'Unknown error'));
       }
     }
 
+    async function applyRangeAndCompose() {
+      const totalAvailable = state.allDecodedPages.length;
+      const indices = state.rangeMode === 'custom'
+        ? parsePageRange(state.rangeSpec, totalAvailable)
+        : Array.from({ length: totalAvailable }, (_, i) => i);
+
+      state.filteredPages = indices.map(idx => state.allDecodedPages[idx]);
+      const selectedCount = state.filteredPages.length;
+
+      document.getElementById('totalPagesHint').textContent =
+        state.rangeMode === 'custom'
+          ? `${selectedCount} of ${totalAvailable} pg selected`
+          : `All ${totalAvailable} pg`;
+
+      const nup = state.opts.nup;
+      state.totalSheets = Math.ceil(selectedCount / nup);
+      state.currentSheet = 1;
+
+      await renderPreviewSheet(1);
+
+      // Compile true 300 DPI A4 PDF (2480px width) for razor-sharp printing
+      const { PDFDocument } = PDFLib;
+      const outDoc = await PDFDocument.create();
+      const isLandscape = state.opts.orient === 'landscape';
+      const pdfW = isLandscape ? 841.89 : 595.28;
+      const pdfH = isLandscape ? 595.28 : 841.89;
+
+      const sheetCanvas = document.createElement('canvas');
+      for (let s = 1; s <= state.totalSheets; s++) {
+        composeSheetToCanvas(s, sheetCanvas, 2480);
+        const jpgBlob = await new Promise(res => sheetCanvas.toBlob(res, 'image/jpeg', 0.98));
+        const jpgBytes = await jpgBlob.arrayBuffer();
+        const jpgImg = await outDoc.embedJpg(jpgBytes);
+        const page = outDoc.addPage([pdfW, pdfH]);
+        page.drawImage(jpgImg, { x: 0, y: 0, width: pdfW, height: pdfH });
+      }
+
+      state.compiledPdfBytes = await outDoc.save();
+
+      document.getElementById('sheetSummaryBadge').textContent = `${state.totalSheets} sheet${state.totalSheets > 1 ? 's' : ''}`;
+      document.getElementById('bottomTotalText').textContent = `${state.totalSheets} Sheet${state.totalSheets > 1 ? 's' : ''}`;
+      document.getElementById('previewStatus').textContent = `${selectedCount} pg → ${state.totalSheets} A4`;
+      document.getElementById('btnSendPrint').disabled = false;
+    }
+
     async function renderPreviewSheet(num) {
-      if (!state.sourcePageCanvases.length) return;
+      if (!state.filteredPages.length) return;
       state.currentSheet = num;
 
       const canvas = document.getElementById('previewCanvas');
@@ -1751,12 +1855,11 @@
       if (next >= 1 && next <= state.totalSheets) renderPreviewSheet(next);
     }
 
-    // Sends raw compiled PDF binary directly to the 2KB Windows .bat TCP listener
     async function sendToPrinter() {
       if (!state.compiledPdfBytes) return;
       const btn = document.getElementById('btnSendPrint');
       btn.disabled = true;
-      btn.textContent = 'Sending...';
+      btn.textContent = 'Sending HD...';
 
       const bridgeUrl = `http://${state.localIp}:5050/print`;
 
@@ -1772,14 +1875,14 @@
         });
         const data = await res.json();
         if (res.ok && data.status === 'printed') {
-          showToast('✅ Sent to printer! Paper printing now.');
+          showToast('✅ Sent 300 DPI job to printer!');
         } else if (data.status === 'cancelled') {
           showToast('⚠️ Print request declined by desk admin.');
         } else {
           showToast('❌ ' + (data.error || 'Print failed'));
         }
       } catch (err) {
-        showToast(`Could not reach PC at ${state.localIp}:5050. Ensure both devices are on same Wi-Fi & .bat file is open.`);
+        showToast(`Could not reach PC at ${state.localIp}:5050. Ensure both devices are on same Wi-Fi & .bat was started.`);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Print Now';
