@@ -1450,9 +1450,16 @@
 
       // Launch PowerShell completely detached (-WindowStyle Hidden) so closing CMD leaves server running!
       const batLines = [
+       const psCmd = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"";
+      const vbsLine = "CreateObject(\"Wscript.Shell\").Run \"" + psCmd.replace(/"/g, '""') + "\", 0, False";
+
+      const batLines = [
         "@echo off",
-        "start \"\" /B powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"",
+        "set \"VBS=%TEMP%\\pllb_bg_" + state.stationId + ".vbs\"",
+        "echo " + vbsLine + " > \"%VBS%\"",
+        "wscript.exe \"%VBS%\"",
         "exit"
+      ];
       ];
 
       const blob = new Blob([batLines.join('\r\n')], { type: 'application/bat' });
