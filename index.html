@@ -31,6 +31,7 @@
       --ok: #059669;
       --ok-bg: #ECFDF5;
       --err: #DC2626;
+      --err-bg: #FEF2F2;
       --safe-bottom: env(safe-area-inset-bottom, 16px);
     }
 
@@ -155,6 +156,7 @@
       justify-content: space-between;
       margin-bottom: 14px;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .card-title {
@@ -173,6 +175,7 @@
     }
 
     .badge.green { background: var(--ok-bg); color: var(--ok); }
+    .badge.gray { background: #F4F4F6; color: var(--ink-secondary); }
 
     label {
       display: block;
@@ -247,12 +250,33 @@
     .btn-outline:hover:not(:disabled) { background: #F8F8FA; }
     .btn-outline:disabled { opacity: 0.4; cursor: not-allowed; }
 
+    .btn-danger {
+      background: var(--err-bg);
+      color: var(--err);
+      border: 1.5px solid #FECACA;
+    }
+
+    .btn-danger:hover:not(:disabled) { background: #FEE2E2; }
+
     .btn-soft {
       background: var(--brand-tint);
       color: var(--brand);
     }
 
     .btn-sm { padding: 7px 12px; font-size: 0.8rem; width: auto; border-radius: 10px; }
+
+    .bridge-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #F8F8FA;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
 
     .locked-box { position: relative; overflow: hidden; }
 
@@ -270,7 +294,6 @@
       z-index: 10;
     }
 
-    /* QR Standee Card */
     .qr-standee {
       background: #FFFFFF;
       border: 2.5px solid var(--ink);
@@ -787,18 +810,26 @@
           </div>
 
           <button class="btn btn-primary" onclick="activateStation()">
-            Unlock QR &amp; Generate Windows .bat
+            Unlock QR &amp; Generate Silent .bat
           </button>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">2. Download Background Windows Bridge</div>
-            <span class="badge green">Runs Silently • No Terminal</span>
+            <div class="card-title">2. Invisible Background Print Bridge</div>
+            <span id="bridgeLiveBadge" class="badge gray">Bridge: Checking...</span>
           </div>
-          <p class="helper" style="margin-bottom: 16px;">
-            Double-click once—it starts silently in the background and closes its window automatically so it never stops if you close terminals.
-          </p>
+
+          <!-- Live Bridge Control Bar -->
+          <div class="bridge-bar">
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--ink-secondary);">
+              Runs silently with zero open terminal windows.
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-soft btn-sm" onclick="checkBridgeStatus(true)">↻ Check Status</button>
+              <button id="btnStopBridge" class="btn btn-danger btn-sm hidden" onclick="stopLocalBridge()">⏹ Stop Bridge</button>
+            </div>
+          </div>
 
           <div style="display: grid; gap: 12px;">
             <div style="border: 1.5px solid #EBEBEB; border-radius: 14px; padding: 16px;">
@@ -807,10 +838,10 @@
                 <span class="badge">Zero Clicks</span>
               </div>
               <p class="helper" style="margin-bottom: 12px;">
-                Paper starts printing immediately in 300 DPI HD the moment a customer taps Print on their phone.
+                Double-click once—runs invisibly in the background and prints 300 DPI jobs immediately.
               </p>
               <button id="btnDlHandsFree" class="btn btn-primary" disabled onclick="downloadWindowsBatScript('handsfree')">
-                ⬇ Download Hands-Free (.bat)
+                ⬇ Download Silent Hands-Free (.bat)
               </button>
             </div>
 
@@ -820,10 +851,10 @@
                 <span class="badge">Ask First</span>
               </div>
               <p class="helper" style="margin-bottom: 12px;">
-                Shows a native Windows <strong>OK / Cancel</strong> popup on your PC screen before printing each mobile job.
+                Runs invisibly with no terminal window, showing an <strong>OK / Cancel</strong> popup before printing.
               </p>
               <button id="btnDlPermission" class="btn btn-outline" disabled onclick="downloadWindowsBatScript('permission')">
-                ⬇ Download Permission (.bat)
+                ⬇ Download Silent Permission (.bat)
               </button>
             </div>
           </div>
@@ -982,7 +1013,7 @@
 
       <!-- Native Segmented Layout Controls -->
       <div class="settings-sheet">
-        <!-- NEW: Specific Page / Range Selector -->
+        <!-- Specific Page / Range Selector -->
         <div class="setting-block">
           <div class="setting-label">
             <span>Pages to Print</span>
@@ -1068,8 +1099,8 @@
       qrColor: '#FF385C',
       qrInstance: null,
       files: [],
-      allDecodedPages: [],     // Every page decoded at 300 DPI print quality
-      filteredPages: [],       // Pages matching custom range (e.g. "1-3, 5")
+      allDecodedPages: [],
+      filteredPages: [],
       rangeMode: 'all',
       rangeSpec: '',
       opts: { nup: 1, scale: 'fit', color: 'color', orient: 'portrait' },
@@ -1108,6 +1139,9 @@
         if (params.get('h')) state.passHash = params.get('h');
         document.getElementById('mobileStationBadge').textContent = state.stationId;
         switchMode('mobile');
+      } else {
+        checkBridgeStatus(false);
+        setInterval(() => checkBridgeStatus(false), 6000);
       }
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1131,8 +1165,40 @@
     }
 
     // ==========================================
-    // ADMIN DASHBOARD & DETACHED BACKGROUND .BAT
+    // ADMIN DASHBOARD, LIVE BRIDGE CHECK & 1-CLICK STOP
     // ==========================================
+    async function checkBridgeStatus(notify) {
+      const badge = document.getElementById('bridgeLiveBadge');
+      const stopBtn = document.getElementById('btnStopBridge');
+      if (!badge) return;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 1400);
+        const res = await fetch('http://127.0.0.1:5050/ping', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          badge.textContent = 'Bridge: Online (' + (data.station || 'Active') + ')';
+          badge.className = 'badge green';
+          stopBtn.classList.remove('hidden');
+          if (notify) showToast('✅ Print Bridge is running silently in background');
+          return;
+        }
+      } catch (_) {}
+      badge.textContent = 'Bridge: Offline';
+      badge.className = 'badge gray';
+      stopBtn.classList.add('hidden');
+      if (notify) showToast('Print Bridge is currently stopped');
+    }
+
+    async function stopLocalBridge() {
+      try {
+        await fetch('http://127.0.0.1:5050/stop', { method: 'POST' });
+      } catch (_) {}
+      setTimeout(() => checkBridgeStatus(false), 300);
+      showToast('⏹ Print Bridge stopped cleanly');
+    }
+
     async function activateStation() {
       const pass = document.getElementById('adminPassInput').value.trim();
       const ip = document.getElementById('localIpInput').value.trim();
@@ -1151,7 +1217,7 @@
       document.getElementById('passStatusBadge').classList.add('green');
 
       renderQR();
-      showToast('Station unlocked! Background .bat & 300 DPI QR ready.');
+      showToast('Station unlocked! Silent .bat & 300 DPI QR ready.');
     }
 
     async function regenerateStationId() {
@@ -1365,7 +1431,7 @@
       switchMode('mobile');
     }
 
-    // Generates a self-detaching background .bat script (runs invisibly even after terminal closes!)
+    // Generates a completely invisible background .bat launcher (zero taskbar icon, zero terminal window)
     function downloadWindowsBatScript(mode) {
       if (!state.password) return;
       const isHandsFree = mode === 'handsfree';
@@ -1378,7 +1444,7 @@
         "$AdminPass = '" + safePwd + "';",
         "$HandsFree = " + hfBool + ";",
         "Add-Type -AssemblyName System.Windows.Forms;",
-        "try { $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050); $listener.Start(); } catch { [System.Windows.Forms.MessageBox]::Show('Print Le Le Bhai is already running in the background on Port 5050!', 'Print Le Le Bhai'); exit }",
+        "try { $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, 5050); $listener.Start(); } catch { [System.Windows.Forms.MessageBox]::Show('Print Le Le Bhai is already running silently on Port 5050!', 'Print Le Le Bhai'); exit }",
         "while ($true) {",
         "  try {",
         "    $client = $listener.AcceptTcpClient();",
@@ -1409,6 +1475,12 @@
         "      $statusJson = '{\"status\":\"ok\"}';",
         "    } elseif ($reqHead -match '^GET /ping') {",
         "      $statusJson = '{\"status\":\"online\",\"station\":\"' + $StationId + '\"}';",
+        "    } elseif ($reqHead -match '^POST /stop') {",
+        "      $respBytes = [System.Text.Encoding]::UTF8.GetBytes('{\"status\":\"stopped\"}');",
+        "      $respHeader = \"HTTP/1.1 200 OK`r`nAccess-Control-Allow-Origin: *`r`nContent-Type: application/json`r`nContent-Length: $($respBytes.Length)`r`nConnection: close`r`n`r`n\";",
+        "      $hBytes = [System.Text.Encoding]::ASCII.GetBytes($respHeader);",
+        "      $stream.Write($hBytes, 0, $hBytes.Length); $stream.Write($respBytes, 0, $respBytes.Length);",
+        "      $stream.Flush(); $client.Close(); $listener.Stop(); exit;",
         "    } elseif ($reqHead -match '^POST /print') {",
         "      $pwdHeader = '';",
         "      if ($reqHead -match 'X-Print-Pass:\\s*([^\\r\\n]+)') { $pwdHeader = $matches[1].Trim() }",
@@ -1448,10 +1520,8 @@
         "}"
       ];
 
-      // Launch PowerShell completely detached (-WindowStyle Hidden) so closing CMD leaves server running!
-      const batLines = [
-       const psCmd = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"";
-      const vbsLine = "CreateObject(\"Wscript.Shell\").Run \"" + psCmd.replace(/"/g, '""') + "\", 0, False";
+      const psCmd = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + psLines.join(' ').replace(/"/g, '\\"') + "\"";
+      const vbsLine = "CreateObject(\"WScript.Shell\").Run \"" + psCmd.replace(/"/g, '""') + "\", 0, False";
 
       const batLines = [
         "@echo off",
@@ -1460,7 +1530,6 @@
         "wscript.exe \"%VBS%\"",
         "exit"
       ];
-      ];
 
       const blob = new Blob([batLines.join('\r\n')], { type: 'application/bat' });
       const a = document.createElement('a');
@@ -1468,7 +1537,7 @@
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      showToast('Downloaded ' + filename + ' (Runs silently in background!)');
+      showToast('Downloaded ' + filename + ' (100% invisible background bridge)');
     }
 
     // ==========================================
@@ -1567,7 +1636,6 @@
       });
     }
 
-    // Page Range Selector Controls (e.g., "1-3, 5, 8-10")
     function setRangeMode(mode) {
       state.rangeMode = mode;
       document.getElementById('btnRangeAll').classList.toggle('active', mode === 'all');
@@ -1628,7 +1696,6 @@
       if (state.allDecodedPages.length > 0) applyRangeAndCompose();
     }
 
-    // High-DPI (300 DPI) Source Decoder for crisp text and photos
     async function fileToSourceCanvases(item) {
       if (item.type === 'image') {
         return new Promise((resolve, reject) => {
@@ -1636,7 +1703,6 @@
           reader.onload = () => {
             const img = new Image();
             img.onload = () => {
-              // Preserve up to 3500px (full 300 DPI A4 resolution)
               const maxDim = 3500;
               let w = img.naturalWidth || img.width;
               let h = img.naturalHeight || img.height;
@@ -1672,7 +1738,6 @@
         const canvases = [];
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
-          // Scale 3.0 = ~216–300 DPI crisp vector text rendering
           const vp = page.getViewport({ scale: 3.0 });
           const c = document.createElement('canvas');
           c.width = Math.floor(vp.width);
@@ -1818,7 +1883,6 @@
 
       await renderPreviewSheet(1);
 
-      // Compile true 300 DPI A4 PDF (2480px width) for razor-sharp printing
       const { PDFDocument } = PDFLib;
       const outDoc = await PDFDocument.create();
       const isLandscape = state.opts.orient === 'landscape';
