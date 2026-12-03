@@ -1,4 +1,4 @@
-const CACHE_NAME = 'print-lele-bhai-v6';
+const CACHE_NAME = 'print-lele-bhai-v7';
 const ASSETS = [
   './',
   './index.html',
